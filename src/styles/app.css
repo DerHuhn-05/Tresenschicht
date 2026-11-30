@@ -1475,3 +1475,19 @@ button.pub-stat { cursor: pointer; }
 .diag dd { margin: 0; word-break: break-word; }
 
 .steps { margin: var(--space-2) 0 0; padding-left: 1.3em; display: grid; gap: var(--space-2); font-size: 15px; line-height: 21px; }
+
+/* Abfragen beim Öffnen (Standort, Mitteilungen) */
+.prompt-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.prompt-icon svg { --accent: var(--on-accent); }
+.prompt-list { list-style: none; margin: var(--space-4) 0; padding: 0; display: grid; gap: var(--space-3); }
+.prompt-list li { display: flex; align-items: center; gap: var(--space-3); font-weight: 600; }
+/* Überschrift im Sheet bekommt beim Öffnen den Fokus (für VoiceOver), ohne sichtbaren Rahmen */
+.sheet [tabindex='-1']:focus { outline: none; }

@@ -1,6 +1,9 @@
 // Push-Mitteilungen verschicken (Web Push, auch auf dem iPhone in der Home-Bildschirm-App).
 //
 // { action: 'key' }   → öffentlicher Schlüssel, mit dem sich ein Gerät anmeldet
+// { action: 'weekend' } → alle zwei Wochen (gerade Kalenderwoche) Freitag- oder Samstagabend ein Spruch an alle.
+//                       Ein GitHub-Zeitplan ruft das freitags und samstags abends auf; die Funktion prüft selbst
+//                       Tag, Uhrzeit (Berlin) und Woche und verschickt jede Runde nur einmal (Tabelle broadcasts).
 // { action: 'flush' } → offene Mitteilungen (notifications.pushed_at leer) an alle Geräte der Empfänger schicken.
 //                       Die App ruft das nach jeder Aktion auf, die Mitteilungen auslösen kann. Ohne Parameter,
 //                       daher harmlos: Es werden nur Mitteilungen verschickt, die ohnehin anstehen.
@@ -36,7 +39,52 @@ function vapidKeys() {
 const VAPID = vapidKeys();
 webpush.setVapidDetails(CONTACT, VAPID.publicKey, VAPID.privateKey);
 
-type Note = { id: string; user_id: string; kind: string; data: Record<string, string | null> };
+type Note = { id: string; user_id: string; kind: string; data: Record<string, any> };
+
+/** Wochenend-Sprüche: [Titel, Text], deutsch und englisch an derselben Stelle. Kein Aufruf zum Viel-Trinken. */
+const WEEKEND: { de: [string, string]; en: [string, string] }[] = [
+  { de: ['Feierabend!', 'Die Woche war lang, der Weg zum Tresen ist kurz. Schaffst du das?'], en: ['Weekend!', 'The week was long, the way to the bar is short. You got this?'] },
+  { de: ['Deine Stammkneipe hat angerufen', 'Sie fragt, ob du noch lebst. Zeig dich mal wieder!'], en: ['Your local called', 'They asked if you are still alive. Time to show up!'] },
+  { de: ['Sofa oder Stammtisch?', 'Wir wissen, was deine Freunde heute Abend wählen würden.'], en: ['Sofa or regulars’ table?', 'We know what your friends would pick tonight.'] },
+  { de: ['Neue Kneipe, neues Glück', 'Irgendwo wartet eine Theke, die du noch nicht kennst. Ab auf die Karte!'], en: ['New pub, new luck', 'Somewhere there is a bar you haven’t met yet. Check the map!'] },
+  { de: ['Netflix kann warten', 'Die Theke nicht. Heute ist ein guter Abend für einen Check-in.'], en: ['Netflix can wait', 'The bar can’t. Tonight is a good night for a check-in.'] },
+  { de: ['Der Barhocker ist vorgeheizt', 'Wo bleibst du? Deine Sammlung wächst nicht von allein.'], en: ['The bar stool is warmed up', 'Where are you? Your collection won’t grow by itself.'] },
+  { de: ['Alte Tresenweisheit', 'Wer nicht ausgeht, sammelt keine Kneipen.'], en: ['Old bar wisdom', 'If you never go out, you never collect any pubs.'] },
+  { de: ['Kleiner Tipp vom Tresen', 'Pils oder Spezi, egal: Hauptsache, ihr seid heute zusammen unterwegs.'], en: ['A tip from the bar', 'Beer or soft drink, who cares: just get out there together tonight.'] },
+  { de: ['Nur so ein Gefühl', 'Deine Freunde sind wahrscheinlich schon unterwegs. Und du?'], en: ['Just a feeling', 'Your friends are probably already out. And you?'] },
+  { de: ['Dein nächstes Abzeichen wartet', 'Eine neue Kneipe heute Abend, und schon bist du ihm ein Stück näher.'], en: ['Your next badge is waiting', 'One new pub tonight and you’re a step closer.'] },
+  { de: ['Zeit für eine Runde', 'Alkoholfrei zählt genauso. Hauptsache, du kommst raus!'], en: ['Time for a round', 'Alcohol-free counts just the same. Just get out there!'] },
+  { de: ['Wochenend-Alarm', 'Die Kneipe um die Ecke hat heute garantiert einen Platz für dich frei.'], en: ['Weekend alert', 'The pub around the corner surely has a seat for you tonight.'] },
+  { de: ['Stammtisch-Einladung', 'Schnapp dir zwei Leute und probier eine Kneipe, in der ihr noch nie wart.'], en: ['Regulars’ invitation', 'Grab two friends and try a pub none of you has been to.'] },
+  { de: ['Die Karte ist noch so leer', 'Zeit, ein paar weiße Flecken in gelbe Pins zu verwandeln.'], en: ['Your map looks empty', 'Time to turn some blank spots into yellow pins.'] },
+];
+
+/** Datum und Uhrzeit in Berlin sowie die ISO-Kalenderwoche */
+function berlinNow() {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', weekday: 'short', hour12: false })
+      .formatToParts(new Date()).map((p) => [p.type, p.value])
+  );
+  const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts.weekday) + 1; // 1 = Montag
+  const date = new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day));
+  date.setUTCDate(date.getUTCDate() + 4 - day); // Donnerstag derselben Woche
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return { day, hour: +parts.hour % 24, week, year: date.getUTCFullYear() };
+}
+
+async function weekend(force = false) {
+  const now = berlinNow();
+  // gerade Wochen; abwechselnd Freitag (Woche teilbar durch 4) und Samstag
+  const wantDay = now.week % 4 === 0 ? 5 : 6;
+  const due = now.week % 2 === 0 && now.day === wantDay && now.hour >= 18 && now.hour <= 22;
+  if (!due && !force) return { sent: 0, reason: 'nicht fällig', now };
+  const line = WEEKEND[Math.floor(Math.random() * WEEKEND.length)];
+  const data = { de: { title: line.de[0], body: line.de[1] }, en: { title: line.en[0], body: line.en[1] } };
+  const { data: count, error } = await db.rpc('weekend_broadcast', { p_period: `${now.year}-W${now.week}`, p_data: data });
+  if (error) throw error;
+  return { created: count, ...(count ? await flush() : {}) };
+}
 
 const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>> = {
   de: {
@@ -46,6 +94,7 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
     pub_rejected: (d) => ['Vorschlag nicht übernommen', `Deinen Vorschlag „${d.pub_name}“ haben wir nicht übernommen.`],
     friend_checkin: (d) => [`@${d.username} ist eingecheckt`, `im ${d.pub_name}`],
     review: (d) => ['Neuer Vorschlag zum Prüfen', `${d.edit_kind === 'neu' ? 'Neue Kneipe' : d.edit_kind === 'geschlossen' ? 'Geschlossen gemeldet' : 'Änderung'}: ${d.pub_name} (von @${d.username})`],
+    weekend: (d) => [d.de?.title ?? 'Tresenschicht', d.de?.body ?? ''],
   },
   en: {
     friend_request: (d) => ['New friend request', `@${d.username} wants to be your friend.`],
@@ -54,6 +103,7 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
     pub_rejected: (d) => ['Suggestion not accepted', `We didn't accept your suggestion “${d.pub_name}”.`],
     friend_checkin: (d) => [`@${d.username} checked in`, `at ${d.pub_name}`],
     review: (d) => ['New suggestion to review', `${d.pub_name} (by @${d.username})`],
+    weekend: (d) => [d.en?.title ?? d.de?.title ?? 'Tresenschicht', d.en?.body ?? d.de?.body ?? ''],
   },
 };
 
@@ -61,6 +111,7 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
 function target(n: Note) {
   if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'friend_checkin') return `${APP_URL}?open=user:${n.data.user_id}`;
   if (n.kind === 'review') return `${APP_URL}?open=review`;
+  if (n.kind === 'weekend') return APP_URL;
   if (n.data.pub_id) return `${APP_URL}?open=pub:${n.data.pub_id}`;
   return `${APP_URL}?open=notifications`;
 }
@@ -108,6 +159,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     if (body.action === 'key') return json({ publicKey: VAPID.publicKey });
     if (body.action === 'flush') return json(await flush());
+    if (body.action === 'weekend') return json(await weekend());
     return json({ error: 'Unbekannte Aktion' }, 400);
   } catch (err) {
     console.error(err);

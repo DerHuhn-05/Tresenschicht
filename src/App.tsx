@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api } from './api';
 import { Icon, type IconName } from './components/Icon';
 import { Toast } from './components/ui';
@@ -12,7 +12,8 @@ import { AddPub, PubDetail, ReviewQueue, SearchScreen } from './screens/PubScree
 import { Datenschutz, Impressum } from './screens/LegalScreens';
 import { HelpScreen } from './screens/HelpScreen';
 import { NotificationsScreen, NotifySettings } from './screens/NotificationScreens';
-import { refreshPush, setBadge } from './lib/push';
+import { pushState, refreshPush, setBadge, type PushState } from './lib/push';
+import { LocationPrompt, NotifyPrompt, wantsNotifyPrompt } from './screens/Prompts';
 import { load } from './lib/storage';
 import { LOCATION_ASKED, useApp, type Route, type Tab } from './state/app';
 import { t } from './lib/i18n';
@@ -58,6 +59,27 @@ export function App() {
     if (!app.user) return;
     api.friendRequests().then((r) => setRequests(r.length)).catch(() => {});
   }, [app.user, app.version]);
+
+  // Abfragen beim Öffnen: erst Standort (wenn nicht freigegeben, bei jedem Öffnen), dann Mitteilungen
+  const [prompt, setPrompt] = useState<{ k: 'location' } | { k: 'notify'; state: PushState } | null>(null);
+  const loc = useRef(app.location);
+  loc.current = app.location;
+  const onboardingShown = useRef(onboarding);
+  const askNotify = async () => {
+    const state = await pushState().catch(() => 'unsupported' as const);
+    if (wantsNotifyPrompt(state)) setPrompt({ k: 'notify', state });
+  };
+  useEffect(() => {
+    if (!app.user || (onboarding && !app.location.simulated && app.location.status === 'off')) return;
+    const timer = setTimeout(() => {
+      const l = loc.current;
+      // nach der Standort-Erklärung beim ersten Start nicht gleich noch einmal fragen
+      if (!onboardingShown.current && !l.simulated && (l.status === 'off' || l.status === 'denied')) setPrompt({ k: 'location' });
+      else askNotify();
+    }, 2500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.user?.id, onboarding]);
 
   // Mitteilungen: Push-Anmeldung auffrischen, anstehende Push verschicken, Zahl am Icon
   useEffect(() => {
@@ -161,6 +183,8 @@ export function App() {
   return (
     <div className="app">
       {body}
+      {prompt?.k === 'location' && app.user && <LocationPrompt onClose={() => { setPrompt(null); askNotify(); }} />}
+      {prompt?.k === 'notify' && app.user && <NotifyPrompt state={prompt.state} onClose={() => setPrompt(null)} />}
       {recovery && app.user && (
         <SetNewPassword
           onDone={(u) => {

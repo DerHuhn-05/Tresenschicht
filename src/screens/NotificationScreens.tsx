@@ -3,7 +3,7 @@ import { api, NOTIFY_DEFAULTS, type AppNotification, type NotifyPrefKey, type No
 import { Icon, type IconName } from '../components/Icon';
 import { Empty, Notice, Page, Spinner } from '../components/ui';
 import { relativeTime } from '../lib/format';
-import { t } from '../lib/i18n';
+import { LANG, t } from '../lib/i18n';
 import { disablePush, enablePush, pushState, setBadge, type PushState } from '../lib/push';
 import { useApp, type Route } from '../state/app';
 
@@ -25,6 +25,10 @@ export function noteText(n: AppNotification): { title: string; body: string; ico
       return { title: t('@{name} ist eingecheckt', { name: d.username ?? '' }), body: t('im {pub}', { pub: d.pub_name ?? '' }), icon: 'checkin' };
     case 'review':
       return { title: t('Neuer Vorschlag zum Prüfen'), body: `${d.pub_name ?? ''} · @${d.username ?? ''}`, icon: 'flag' };
+    case 'weekend': {
+      const x = (LANG === 'en' ? d.en : d.de) ?? d.de;
+      return { title: x?.title ?? 'Tresenschicht', body: x?.body ?? '', icon: 'beer' };
+    }
   }
 }
 
@@ -32,6 +36,7 @@ export function noteText(n: AppNotification): { title: string; body: string; ico
 export function noteRoute(n: AppNotification): Route | null {
   if ((n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'friend_checkin') && n.data.user_id) return { kind: 'user', id: n.data.user_id };
   if (n.kind === 'review') return { kind: 'review' };
+  if (n.kind === 'weekend') return null;
   if (n.data.pub_id) return { kind: 'pub', id: n.data.pub_id };
   return null;
 }
@@ -85,6 +90,7 @@ const PREFS: { key: NotifyPrefKey; label: string; admin?: boolean }[] = [
   { key: 'friend_accepted', label: 'Anfrage angenommen' },
   { key: 'pub_approved', label: 'Deine vorgeschlagene Kneipe wurde geprüft' },
   { key: 'friend_checkin', label: 'Ein Freund hat eingecheckt' },
+  { key: 'weekend', label: 'Wochenend-Sprüche (alle zwei Wochen, Freitag- oder Samstagabend)' },
   { key: 'review', label: 'Neuer Vorschlag zum Prüfen', admin: true },
 ];
 

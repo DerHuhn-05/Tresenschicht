@@ -1,0 +1,20 @@
+# Wochenend-Spruch: klopft freitags und samstags abends bei der Edge Function „push“ an.
+# Die Funktion entscheidet selbst, ob gerade dran ist (alle zwei Wochen, abwechselnd Freitag/Samstag, 18–22 Uhr Berlin)
+# und verschickt jede Runde nur einmal. Secret: VITE_SUPABASE_URL (schon vorhanden).
+name: Wochenend-Mitteilung
+on:
+  schedule:
+    - cron: '7 18 * * 5,6' # 19:07 Uhr im Winter, 20:07 Uhr im Sommer (Berlin)
+    - cron: '37 19 * * 5,6' # zweiter Versuch, falls der erste ausfällt (wird nicht doppelt verschickt)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  weekend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wochenend-Spruch anstoßen
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL }}
+        run: |
+          curl -sS --fail-with-body -X POST "$URL/functions/v1/push" -H "Content-Type: application/json" -d '{"action":"weekend"}'

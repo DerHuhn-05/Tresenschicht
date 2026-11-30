@@ -3,12 +3,13 @@ import { api, type CheckIn, type CollectionEntry, type PublicProfile } from '../
 import { Icon, type IconName } from '../components/Icon';
 import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet, Spinner } from '../components/ui';
 import { remove } from '../lib/storage';
-import { isDemo, standalone, useApp } from '../state/app';
+import { isDemo, standalone, useApp, type Route } from '../state/app';
 import { BadgeGrid } from '../components/Badges';
 import { badgesOf } from '../lib/badges';
 import { StatsPanel, StatTile } from '../components/Stats';
 import { relativeTime } from '../lib/format';
 import { USERNAME } from './AuthScreens';
+import { NotifyControls } from './NotificationScreens';
 import { VisitCard } from './CollectionScreens';
 import { LANG, plural, setLang, t, type Lang } from '../lib/i18n';
 
@@ -56,12 +57,22 @@ export function ProfileScreen() {
   const regular = entries?.slice().sort((a, b) => b.visits - a.visits)[0];
   const loc = app.location;
   const locText = loc.simulated ? t('Simuliert (Demo)') : { ok: t('Erlaubt, solange die App offen ist'), asking: t('Wird abgefragt'), denied: t('Nicht erlaubt'), unavailable: t('Nicht verfügbar'), off: t('Noch nicht erlaubt') }[loc.status];
-  const [langSheet, setLangSheet] = useState(false);
+  const [settings, setSettings] = useState(false);
+  // aus dem Overlay auf eine Seite: Overlay schließen, Seite öffnen
+  const go = (r: Route) => {
+    setSettings(false);
+    app.push(r);
+  };
 
   return (
     <div className="screen">
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
-        <Avatar url={u.avatarUrl} name={u.username} size="lg" />
+        <div className="row-between" style={{ width: '100%', alignItems: 'flex-start' }}>
+          <Avatar url={u.avatarUrl} name={u.username} size="lg" />
+          <button className="icon-btn settings-btn" aria-label={t('Einstellungen')} onClick={() => setSettings(true)}>
+            <Icon name="settings" />
+          </button>
+        </div>
         <div>
           <h1 className="t-h1">{u.firstName} {u.lastName}</h1>
           <p className="muted">@{u.username} · {u.city}</p>
@@ -114,47 +125,9 @@ export function ProfileScreen() {
         </section>
       )}
 
-      <section className="section">
-        <h2 className="t-h3 section-title">{t('Konto')}</h2>
-        <ul className="list">
-          <Row icon="edit" title={t('Profil bearbeiten')} sub={t('Name, Benutzername, Stadt, Profilbild')} onClick={() => app.push({ kind: 'editProfile' })} />
-          <Row icon="bell" title={t('Mitteilungen')} sub={t('Push und was du mitbekommst')} onClick={() => app.push({ kind: 'notifySettings' })} />
-          <Row icon="feed" title={t('Sprache')} sub={LANG === 'de' ? 'Deutsch' : 'English'} onClick={() => setLangSheet(true)} />
-          <Row icon="location" title={t('Standort')} sub={locText} onClick={() => app.push({ kind: 'locationHelp' })} />
-          <Row icon="lock" title={t('Privatsphäre und Datenschutz')} sub={t('Dein Profil ist privat')} onClick={() => app.push({ kind: 'privacy' })} />
-          <Row icon="close" title={t('Gesperrte Nutzer')} onClick={() => app.push({ kind: 'blocked' })} />
-          {u.isAdmin && <Row icon="flag" title={t('Prüfliste')} sub={t('Neue Kneipen und Änderungen')} onClick={() => app.push({ kind: 'review' })} />}
-          <Row icon="mail" title={t('Hilfe und Kontakt')} sub={t('Fragen, Probleme, Feedback')} onClick={() => app.push({ kind: 'help' })} />
-          <Row icon="info" title={t('Datenschutzerklärung')} onClick={() => app.push({ kind: 'datenschutz' })} />
-          <Row icon="info" title={t('Impressum')} onClick={() => app.push({ kind: 'impressum' })} />
-          <Row icon="logout" title={t('Abmelden')} onClick={() => setAsk('logout')} />
-          <Row icon="delete" title={t('Konto löschen')} onClick={() => setAsk('delete')} danger />
-        </ul>
-      </section>
-
-      {isDemo && (
-        <section className="section">
-          <h2 className="t-h3 section-title">Demo</h2>
-          <ul className="list">
-            <Row
-              icon="location"
-              title={loc.simulated ? t('Echten Standort nutzen') : t('Standort simulieren')}
-              sub={loc.simulated ? t('Fragt dein Gerät nach dem Standort') : t('Standort auf der Karte setzen')}
-              onClick={() => app.useRealLocation(loc.simulated)}
-            />
-            <Row
-              icon="delete"
-              title={t('Demo-Daten zurücksetzen')}
-              onClick={() => {
-                ['kneipen-demo-db', 'kneipen-declined', 'kneipen-demo-pos'].forEach(remove);
-                location.reload();
-              }}
-              danger
-            />
-          </ul>
-          <p className="t-caption muted" style={{ marginTop: 8 }}>{t('Im Demo-Modus bleiben alle Daten auf diesem Gerät. Für die echte App trägst du die Supabase-Zugangsdaten ein.')}</p>
-        </section>
-      )}
+      <button className="btn btn-secondary btn-block" style={{ marginTop: 32 }} onClick={() => setSettings(true)}>
+        <Icon name="settings" size={20} /> {t('Einstellungen')}
+      </button>
 
       <p className="t-legal muted" style={{ marginTop: 32 }}>{t('Kartendaten')} © OpenStreetMap contributors (ODbL). Tresenschicht.</p>
 
@@ -179,20 +152,76 @@ export function ProfileScreen() {
           }}
         />
       )}
-      {langSheet && (
-        <Sheet label={t('Sprache')} onClose={() => setLangSheet(false)}>
-          <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Sprache')}</h2>
-          <ul className="list" role="radiogroup" aria-label={t('Sprache')}>
-            {(['de', 'en'] as Lang[]).map((l) => (
-              <li key={l}>
-                <button className={`list-row${LANG === l ? ' selected' : ''}`} role="radio" aria-checked={LANG === l} lang={l} onClick={() => (l === LANG ? setLangSheet(false) : setLang(l))}>
-                  <div className="grow"><div className="title">{l === 'de' ? 'Deutsch' : 'English'}</div></div>
-                  <span className="radio" aria-hidden="true">{LANG === l && <Icon name="check" size={16} />}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="t-caption muted" style={{ marginTop: 12 }}>{t('Kneipennamen und Adressen bleiben, wie sie sind.')}</p>
+      {settings && (
+        <Sheet label={t('Einstellungen')} onClose={() => setSettings(false)}>
+          <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Einstellungen')}</h2>
+          <div className="settings">
+            <section>
+              <h3 className="t-body-strong section-title">{t('Sprache')}</h3>
+              <div className="segmented" role="radiogroup" aria-label={t('Sprache')}>
+                {(['de', 'en'] as Lang[]).map((l) => (
+                  <button key={l} role="radio" aria-checked={LANG === l} aria-pressed={LANG === l} lang={l} onClick={() => l !== LANG && setLang(l)}>
+                    {l === 'de' ? 'Deutsch' : 'English'}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section style={{ marginTop: 24 }}>
+              <NotifyControls compact />
+            </section>
+
+            <section style={{ marginTop: 24 }}>
+              <h3 className="t-body-strong section-title">{t('Konto')}</h3>
+              <ul className="list">
+                <Row icon="edit" title={t('Profil bearbeiten')} sub={t('Name, Benutzername, Stadt, Profilbild')} onClick={() => go({ kind: 'editProfile' })} />
+                <Row icon="location" title={t('Standort')} sub={locText} onClick={() => go({ kind: 'locationHelp' })} />
+                <Row icon="lock" title={t('Privatsphäre und Datenschutz')} sub={t('Dein Profil ist privat')} onClick={() => go({ kind: 'privacy' })} />
+                <Row icon="close" title={t('Gesperrte Nutzer')} onClick={() => go({ kind: 'blocked' })} />
+                {u.isAdmin && <Row icon="flag" title={t('Prüfliste')} sub={t('Neue Kneipen und Änderungen')} onClick={() => go({ kind: 'review' })} />}
+              </ul>
+            </section>
+
+            <section style={{ marginTop: 24 }}>
+              <h3 className="t-body-strong section-title">{t('Hilfe und Rechtliches')}</h3>
+              <ul className="list">
+                <Row icon="mail" title={t('Hilfe und Kontakt')} sub={t('Fragen, Probleme, Feedback')} onClick={() => go({ kind: 'help' })} />
+                <Row icon="info" title={t('Datenschutzerklärung')} onClick={() => go({ kind: 'datenschutz' })} />
+                <Row icon="info" title={t('Impressum')} onClick={() => go({ kind: 'impressum' })} />
+              </ul>
+            </section>
+
+            {isDemo && (
+              <section style={{ marginTop: 24 }}>
+                <h3 className="t-body-strong section-title">Demo</h3>
+                <ul className="list">
+                  <Row
+                    icon="location"
+                    title={loc.simulated ? t('Echten Standort nutzen') : t('Standort simulieren')}
+                    sub={loc.simulated ? t('Fragt dein Gerät nach dem Standort') : t('Standort auf der Karte setzen')}
+                    onClick={() => { setSettings(false); app.useRealLocation(loc.simulated); }}
+                  />
+                  <Row
+                    icon="delete"
+                    title={t('Demo-Daten zurücksetzen')}
+                    onClick={() => {
+                      ['kneipen-demo-db', 'kneipen-declined', 'kneipen-demo-pos'].forEach(remove);
+                      location.reload();
+                    }}
+                    danger
+                  />
+                </ul>
+                <p className="t-caption muted" style={{ marginTop: 8 }}>{t('Im Demo-Modus bleiben alle Daten auf diesem Gerät. Für die echte App trägst du die Supabase-Zugangsdaten ein.')}</p>
+              </section>
+            )}
+
+            <section style={{ marginTop: 24 }}>
+              <ul className="list">
+                <Row icon="logout" title={t('Abmelden')} onClick={() => { setSettings(false); setAsk('logout'); }} />
+                <Row icon="delete" title={t('Konto löschen')} onClick={() => { setSettings(false); setAsk('delete'); }} danger />
+              </ul>
+            </section>
+          </div>
         </Sheet>
       )}
     </div>

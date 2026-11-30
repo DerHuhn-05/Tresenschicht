@@ -94,7 +94,8 @@ const PREFS: { key: NotifyPrefKey; label: string; admin?: boolean }[] = [
   { key: 'review', label: 'Neuer Vorschlag zum Prüfen', admin: true },
 ];
 
-export function NotifySettings() {
+/** Push an/aus und welche Mitteilungen: auf der eigenen Seite und im Einstellungs-Overlay des Profils */
+export function NotifyControls({ compact = false }: { compact?: boolean }) {
   const app = useApp();
   const [prefs, setPrefs] = useState<NotifyPrefs>(NOTIFY_DEFAULTS);
   const [state, setState] = useState<PushState | null>(null);
@@ -129,23 +130,14 @@ export function NotifySettings() {
     }
   }
 
+  const Title = compact ? 'h3' : 'h2';
   return (
-    <Page onBack={app.pop} title={t('Mitteilungen')}>
-      <h1 className="t-h2" style={{ marginBottom: 16 }}>{t('Mitteilungen')}</h1>
-
+    <>
       <section>
-        <h2 className="t-h3 section-title">{t('Push auf diesem Gerät')}</h2>
-        {state === null ? <Spinner /> : state === 'on' ? (
-          <div className="stack">
-            <Notice icon="success">{t('Push-Mitteilungen sind auf diesem Gerät an.')}</Notice>
-            <button className="btn btn-secondary btn-block" disabled={busy} onClick={() => push(false)}>{t('Push auf diesem Gerät ausschalten')}</button>
-          </div>
-        ) : state === 'off' ? (
-          <div className="stack">
-            <p className="muted">{t('Bekomme Mitteilungen auf den Sperrbildschirm, auch wenn die App geschlossen ist.')}</p>
-            <button className="btn btn-primary btn-block" disabled={busy} onClick={() => push(true)}>
-              <Icon name="bell" size={20} /> {t('Push-Mitteilungen aktivieren')}
-            </button>
+        <Title className={`${compact ? 't-body-strong' : 't-h3'} section-title`}>{t('Push auf diesem Gerät')}</Title>
+        {state === null ? <Spinner /> : state === 'on' || state === 'off' ? (
+          <div className="switch-list">
+            <Switch checked={state === 'on'} disabled={busy} onChange={(v) => push(v)} label={t('Push-Mitteilungen')} sub={state === 'on' ? t('An: auch wenn die App geschlossen ist') : t('Aus: nur in der Liste in der App')} />
           </div>
         ) : state === 'needs-home' ? (
           <Notice icon="info">{t('Auf dem iPhone gibt es Push nur in der App vom Home-Bildschirm: In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach die App von dort öffnen.')}</Notice>
@@ -155,19 +147,38 @@ export function NotifySettings() {
           <Notice icon="info">{t('Dieses Gerät oder dieser Browser unterstützt keine Push-Mitteilungen. Die Liste in der App funktioniert trotzdem.')}</Notice>
         )}
       </section>
-
-      <section className="section">
-        <h2 className="t-h3 section-title">{t('Worüber du Bescheid bekommst')}</h2>
-        <div className="stack">
+      <section className={compact ? '' : 'section'} style={compact ? { marginTop: 20 } : undefined}>
+        <Title className={`${compact ? 't-body-strong' : 't-h3'} section-title`}>{t('Worüber du Bescheid bekommst')}</Title>
+        <div className="switch-list">
           {PREFS.filter((p) => !p.admin || app.user?.isAdmin).map((p) => (
-            <label key={p.key} className="check-row">
-              <input type="checkbox" checked={prefs[p.key]} onChange={() => toggle(p.key)} />
-              <span>{t(p.label)}</span>
-            </label>
+            <Switch key={p.key} checked={prefs[p.key]} onChange={() => toggle(p.key)} label={t(p.label)} />
           ))}
         </div>
-        <p className="t-caption muted" style={{ marginTop: 12 }}>{t('Gilt für Push und für die Liste in der App.')}</p>
+        {!compact && <p className="t-caption muted" style={{ marginTop: 12 }}>{t('Gilt für Push und für die Liste in der App.')}</p>}
       </section>
+    </>
+  );
+}
+
+/** Schalter im iPhone-Stil (Kontrollkästchen mit role=switch) */
+export function Switch({ checked, onChange, label, sub, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; sub?: string; disabled?: boolean }) {
+  return (
+    <label className="switch-row">
+      <span className="grow">
+        <span className="title">{label}</span>
+        {sub && <span className="sub">{sub}</span>}
+      </span>
+      <input type="checkbox" role="switch" className="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+export function NotifySettings() {
+  const app = useApp();
+  return (
+    <Page onBack={app.pop} title={t('Mitteilungen')}>
+      <h1 className="t-h2" style={{ marginBottom: 16 }}>{t('Mitteilungen')}</h1>
+      <NotifyControls />
     </Page>
   );
 }

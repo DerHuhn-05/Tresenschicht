@@ -551,4 +551,9 @@ export const EN: Record<string, string> = {
   "Was genau kommt, stellst du jederzeit im Profil unter „Mitteilungen“ ein.": "You can choose exactly what you get anytime under “Notifications” in your profile.",
   "Aktivieren": "Turn on",
   "Wochenend-Sprüche (alle zwei Wochen, Freitag- oder Samstagabend)": "Weekend nudges (every two weeks, Friday or Saturday evening)",
+  "Einstellungen": "Settings",
+  "Hilfe und Rechtliches": "Help and legal",
+  "Push-Mitteilungen": "Push notifications",
+  "An: auch wenn die App geschlossen ist": "On: even when the app is closed",
+  "Aus: nur in der Liste in der App": "Off: only in the list in the app",
 };

@@ -14,6 +14,7 @@ export type Route =
   | { kind: 'details'; checkinId: string }
   | { kind: 'visits'; pubId: string; userId?: string }
   | { kind: 'user'; id: string; shared?: boolean }
+  | { kind: 'collectionMap' }
   | { kind: 'review' }
   | { kind: 'editProfile' }
   | { kind: 'privacy' }

@@ -4,7 +4,7 @@ import { Icon, type IconName } from './components/Icon';
 import { Toast } from './components/ui';
 import { AuthFlow, LocationOnboarding, SetNewPassword } from './screens/AuthScreens';
 import { CheckInFlow } from './screens/CheckInFlow';
-import { CollectionScreen, DetailsScreen, VisitsScreen } from './screens/CollectionScreens';
+import { CollectionMapScreen, CollectionScreen, DetailsScreen, VisitsScreen } from './screens/CollectionScreens';
 import { FriendsScreen, UserProfile } from './screens/FriendScreens';
 import { MapScreen } from './screens/MapScreen';
 import { BlockedUsers, EditProfile, LocationHelp, PrivacyScreen, ProfileScreen } from './screens/ProfileScreens';
@@ -35,6 +35,7 @@ function RouteView({ r }: { r: Route }) {
     case 'addPub': return <AddPub pos={r.pos} />;
     case 'details': return <DetailsScreen checkinId={r.checkinId} />;
     case 'visits': return <VisitsScreen pubId={r.pubId} userId={r.userId} />;
+    case 'collectionMap': return <CollectionMapScreen />;
     case 'user': return <UserProfile id={r.id} shared={r.shared} />;
     case 'review': return <AdminScreen />;
     case 'editProfile': return <EditProfile />;

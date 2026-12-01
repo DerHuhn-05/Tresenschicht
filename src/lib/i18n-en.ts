@@ -615,4 +615,7 @@ export const EN: Record<string, string> = {
   "wird zu": "becomes",
   "Du hast zu dieser Kneipe schon einen Vorschlag gemacht, der noch geprüft wird. Ein neuer ersetzt den alten.": "You've already made a suggestion for this pub that is still being reviewed. A new one replaces it.",
   "Du hast diese Kneipe schon gemeldet. Wir prüfen es noch.": "You've already reported this pub. We're still looking into it.",
+  "Verfügbar, sobald du in einer Kneipe eingecheckt hast": "Available once you've checked in at a pub",
+  "Meine Karte": "My map",
+  "{n} eingecheckt": "{n} checked in",
 };

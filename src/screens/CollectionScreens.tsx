@@ -85,7 +85,20 @@ export function CollectionScreen() {
 
   return (
     <div className="screen">
-      <h1 className="t-display page-title">{t('Meine Kneipen')}</h1>
+      <div className="row-between page-title">
+        <h1 className="t-display">{t('Meine Kneipen')}</h1>
+        {/* ohne Check-in noch gesperrt */}
+        <button
+          className="btn btn-secondary"
+          style={{ minWidth: 0, minHeight: 44, gap: 8 }}
+          disabled={!entries?.length}
+          onClick={() => app.push({ kind: 'collectionMap' })}
+          title={entries && !entries.length ? t('Verfügbar, sobald du in einer Kneipe eingecheckt hast') : undefined}
+        >
+          <Icon name="map" size={20} />
+          {t('Karte')}
+        </button>
+      </div>
       <div className="segmented" role="tablist" aria-label={t('Liste')} style={{ marginBottom: 20 }}>
         <button role="tab" aria-selected={tab === 'visited'} onClick={() => setTab('visited')}>{t('Besucht')}</button>
         <button role="tab" aria-selected={tab === 'saved'} onClick={() => setTab('saved')}>{t('Merkliste')}{saved?.length ? ` (${saved.length})` : ''}</button>
@@ -123,6 +136,34 @@ export function CollectionScreen() {
         </>
       )}
     </div>
+  );
+}
+
+/** Eigene Karte: nur die Kneipen, in denen du schon eingecheckt hast */
+export function CollectionMapScreen() {
+  const app = useApp();
+  const [entries, setEntries] = useState<CollectionEntry[] | null>(null);
+  const mapRef = useRef<PubMapHandle>(null);
+  useEffect(() => {
+    api.collection().then(setEntries).catch((e) => app.notify(e.message, 'error'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const pubs = useMemo(() => (entries ?? []).map((e) => e.pub), [entries]);
+  const ids = useMemo(() => new Set(pubs.map((p) => p.id)), [pubs]);
+  useEffect(() => {
+    if (pubs.length) setTimeout(() => mapRef.current?.fit(pubs), 80);
+  }, [pubs]);
+  return (
+    <Page onBack={app.pop} title={t('Meine Karte')}>
+      {!entries ? <Spinner /> : (
+        <>
+          <p className="muted t-secondary" style={{ marginBottom: 12 }}>{t('{n} eingecheckt', { n: plural(pubs.length, 'Kneipe', 'Kneipen') })}</p>
+          <div style={{ height: 'calc(100dvh - 190px)', minHeight: 320, position: 'relative', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+            <PubMap ref={mapRef} pubs={pubs} collected={ids} initialCenter={pubs[0]} initialZoom={12} onSelect={(p) => p && app.push({ kind: 'pub', id: p.id })} label={t('Karte der gesammelten Kneipen')} />
+          </div>
+        </>
+      )}
+    </Page>
   );
 }
 

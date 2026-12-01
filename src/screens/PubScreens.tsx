@@ -42,6 +42,8 @@ export function PubDetail({ id }: { id: string }) {
   const [visits, setVisits] = useState<CheckIn[]>([]);
   const [edit, setEdit] = useState(false);
   const [closedAsk, setClosedAsk] = useState(false);
+  const [adminEdit, setAdminEdit] = useState(false);
+  const [deleteAsk, setDeleteAsk] = useState(false);
   const [saved, setSaved] = useState(false);
   const [friends, setFriends] = useState<FriendAtPub[]>([]);
   const [friendsSheet, setFriendsSheet] = useState(false);
@@ -209,11 +211,52 @@ export function PubDetail({ id }: { id: string }) {
         </ul>
         <p className="t-caption muted" style={{ marginTop: 8 }}>{t('Vorschläge werden geprüft, bevor alle sie sehen.')}</p>
       </section>
+      {app.user?.isAdmin && (
+        <section className="section">
+          <h2 className="t-h3 section-title">{t('Admin')}</h2>
+          <ul className="list">
+            <li>
+              <button className="list-row" onClick={() => setAdminEdit(true)}>
+                <Icon name="edit" />
+                <div className="grow"><div className="title">{t('Kneipe bearbeiten')}</div><div className="sub">{t('Gilt sofort für alle')}</div></div>
+                <span className="chev"><Icon name="chevron-right" /></span>
+              </button>
+            </li>
+            <li>
+              <button className="list-row" onClick={() => setDeleteAsk(true)}>
+                <Icon name="delete" />
+                <div className="grow"><div className="title danger-text">{t('Kneipe löschen')}</div></div>
+              </button>
+            </li>
+          </ul>
+        </section>
+      )}
       <p className="t-legal muted" style={{ marginTop: 32 }}>
         {t('Quelle')}: {pub.source === 'osm' ? '© OpenStreetMap contributors' : t('von Nutzern eingetragen')}
       </p>
 
       {edit && <EditPub pub={pub} onClose={() => setEdit(false)} />}
+      {adminEdit && <AdminEditPub pub={pub} onClose={() => setAdminEdit(false)} onSaved={(p) => { setPub(p); app.bump(); }} />}
+      {deleteAsk && (
+        <Confirm
+          title={t('„{name}“ löschen?', { name: pub.name })}
+          text={t('Die Kneipe verschwindet für alle. Auch alle Check-ins, Notizen und offenen Vorschläge dazu werden gelöscht. Das lässt sich nicht rückgängig machen.')}
+          confirm={t('Endgültig löschen')}
+          danger
+          onCancel={() => setDeleteAsk(false)}
+          onConfirm={async () => {
+            setDeleteAsk(false);
+            try {
+              await api.adminDeletePub(pub.id);
+              app.notify(t('Kneipe gelöscht.'), 'success');
+              app.bump();
+              app.pop();
+            } catch (e) {
+              app.notify((e as Error).message, 'error');
+            }
+          }}
+        />
+      )}
       {friendsSheet && (
         <Sheet label={t('Freunde, die hier waren')} onClose={() => setFriendsSheet(false)}>
           <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Freunde, die hier waren')}</h2>
@@ -247,6 +290,56 @@ export function PubDetail({ id }: { id: string }) {
           }}
         />
       )}
+    </Page>
+  );
+}
+
+/** Admin: alle Angaben der Kneipe direkt ändern */
+function AdminEditPub({ pub, onClose, onSaved }: { pub: Pub; onClose: () => void; onSaved: (p: Pub) => void }) {
+  const app = useApp();
+  const [f, setF] = useState({ name: pub.name, type: pub.type, address: pub.address, city: pub.city, hours: pub.openingHours ?? '', status: pub.status });
+  const [busy, setBusy] = useState(false);
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  return (
+    <Page onBack={onClose} title={t('Kneipe bearbeiten')}>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          try {
+            await api.adminUpdatePub(pub.id, { name: f.name, type: f.type, address: f.address, city: f.city, openingHours: f.hours, status: f.status });
+            onSaved({ ...pub, name: f.name.trim(), type: f.type, address: f.address.trim(), city: f.city.trim(), status: f.status, openingHours: f.hours.trim() || undefined });
+            app.notify(t('Gespeichert.'), 'success');
+            onClose();
+          } catch (err) {
+            app.notify((err as Error).message, 'error');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Field label={t('Name')}>{(id) => <input id={id} className="input" value={f.name} onChange={(e) => set('name', e.target.value)} required maxLength={80} />}</Field>
+        <Field label={t('Art')}>
+          {(id) => (
+            <select id={id} className="input" value={f.type} onChange={(e) => set('type', e.target.value as PubType)}>
+              {(['kneipe', 'bar', 'biergarten'] as PubType[]).map((x) => <option key={x} value={x}>{PUB_TYPE_LABEL[x]}</option>)}
+            </select>
+          )}
+        </Field>
+        <Field label={t('Adresse')}>{(id) => <input id={id} className="input" value={f.address} onChange={(e) => set('address', e.target.value)} maxLength={160} />}</Field>
+        <Field label={t('Stadt')}>{(id) => <input id={id} className="input" value={f.city} onChange={(e) => set('city', e.target.value)} maxLength={80} />}</Field>
+        <Field label={t('Öffnungszeiten')}>{(id) => <input id={id} className="input" value={f.hours} onChange={(e) => set('hours', e.target.value)} maxLength={120} />}</Field>
+        <Field label={t('Status')}>
+          {(id) => (
+            <select id={id} className="input" value={f.status} onChange={(e) => set('status', e.target.value as Pub['status'])}>
+              <option value="aktiv">{t('Aktiv')}</option>
+              <option value="geschlossen">{t('Geschlossen')}</option>
+              <option value="zu_pruefen">{t('Wird geprüft')}</option>
+            </select>
+          )}
+        </Field>
+        <button className="btn btn-primary btn-block" style={{ marginTop: 32 }} disabled={busy || !f.name.trim()}>{t('Speichern')}</button>
+      </form>
     </Page>
   );
 }

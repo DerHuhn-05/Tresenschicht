@@ -337,6 +337,9 @@ export interface Api {
   /** Admin: alle Anfragen zu Kneipen (Server lässt nur Admins fremde sehen) */
   adminEdits(q: AdminEditQuery): Promise<PubEdit[]>;
   adminCounts(): Promise<AdminCounts>;
+  /** nur Admins: Kneipe direkt ändern oder samt Check-ins löschen */
+  adminUpdatePub(id: string, p: Pick<Pub, 'name' | 'type' | 'address' | 'city' | 'status'> & { openingHours: string }): Promise<void>;
+  adminDeletePub(id: string): Promise<void>;
   /** eigener noch offener Vorschlag zu dieser Kneipe (der neueste ersetzt jeweils den alten) */
   myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen'): Promise<PubEdit['proposal'] | null>;
   /** erledigte Vorschläge nach 90 Tagen löschen */

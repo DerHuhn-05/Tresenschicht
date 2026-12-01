@@ -379,6 +379,14 @@ export class SupabaseApi implements Api {
     }));
   }
 
+  async adminUpdatePub(id: string, p: Parameters<Api['adminUpdatePub']>[1]) {
+    must(await this.sb.rpc('admin_update_pub', { p_id: id, p_name: p.name, p_type: p.type, p_address: p.address, p_city: p.city, p_opening_hours: p.openingHours, p_status: p.status }));
+  }
+
+  async adminDeletePub(id: string) {
+    must(await this.sb.rpc('admin_delete_pub', { p_id: id }));
+  }
+
   async myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen') {
     const rows = must(await this.sb.from('pub_edits').select('vorschlag').eq('user_id', this.uid()).eq('pub_id', pubId).eq('kind', kind).eq('status', 'offen').order('created_at', { ascending: false }).limit(1)) as Row[];
     return (rows[0]?.vorschlag as PubEdit['proposal'] | undefined) ?? null;

@@ -388,6 +388,24 @@ export class DemoApi implements Api {
     })));
   }
 
+  async adminUpdatePub(id: string, p: Parameters<Api['adminUpdatePub']>[1]) {
+    if (!this.me().isAdmin) throw new Error(t('Nur für die Prüfung freigeschaltete Konten.'));
+    const pub = this.db.pubs.find((x) => x.id === id);
+    if (!pub) throw new Error(t('Diese Kneipe gibt es nicht mehr.'));
+    Object.assign(pub, { name: p.name.trim(), type: p.type, address: p.address.trim(), city: p.city.trim(), status: p.status, openingHours: p.openingHours.trim() || undefined });
+    this.commit();
+    await this.wait(null);
+  }
+
+  async adminDeletePub(id: string) {
+    if (!this.me().isAdmin) throw new Error(t('Nur für die Prüfung freigeschaltete Konten.'));
+    this.db.pubs = this.db.pubs.filter((x) => x.id !== id);
+    this.db.checkins = this.db.checkins.filter((c) => c.pubId !== id);
+    this.db.edits = this.db.edits.filter((e) => e.pubId !== id);
+    this.commit();
+    await this.wait(null);
+  }
+
   async myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen') {
     const me = this.me().id;
     return this.wait(this.db.edits.find((e) => e.userId === me && e.pubId === pubId && e.kind === kind && e.status === 'offen')?.proposal ?? null);

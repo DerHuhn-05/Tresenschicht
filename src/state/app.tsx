@@ -13,7 +13,7 @@ export type Route =
   | { kind: 'addPub'; pos?: LatLon }
   | { kind: 'details'; checkinId: string }
   | { kind: 'visits'; pubId: string; userId?: string }
-  | { kind: 'user'; id: string }
+  | { kind: 'user'; id: string; shared?: boolean }
   | { kind: 'review' }
   | { kind: 'editProfile' }
   | { kind: 'privacy' }

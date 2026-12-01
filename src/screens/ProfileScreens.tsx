@@ -5,6 +5,7 @@ import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet } from '../com
 import { remove } from '../lib/storage';
 import { shrinkPhoto } from '../lib/image';
 import { isDemo, standalone, useApp, type Route } from '../state/app';
+import { ShareProfile } from '../components/ShareProfile';
 import { BadgeGrid } from '../components/Badges';
 import { badgesOf } from '../lib/badges';
 import { StatsPanel, StatTile } from '../components/Stats';
@@ -103,9 +104,12 @@ export function ProfileScreen() {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
         <div className="row-between" style={{ width: '100%', alignItems: 'flex-start' }}>
           <AvatarEdit />
-          <button className="icon-btn settings-btn" aria-label={t('Einstellungen')} onClick={() => setSettings(true)}>
-            <Icon name="settings" />
-          </button>
+          <div className="row-gap" style={{ gap: 4 }}>
+            <ShareProfile />
+            <button className="icon-btn settings-btn" aria-label={t('Einstellungen')} onClick={() => setSettings(true)}>
+              <Icon name="settings" />
+            </button>
+          </div>
         </div>
         <div>
           <h1 className="t-h1">{u.firstName} {u.lastName}</h1>

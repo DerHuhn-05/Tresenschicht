@@ -3,10 +3,11 @@ import { api, FEED_PAGE, type CheckIn, type CollectionEntry, type FeedItem, type
 import { BadgeGrid } from '../components/Badges';
 import { badgesOf } from '../lib/badges';
 import { Icon } from '../components/Icon';
-import { Avatar, Confirm, Empty, Page } from '../components/ui';
+import { Avatar, Confirm, Empty, Notice, Page } from '../components/ui';
 import { Sentinel } from '../components/LongList';
 import { SkeletonFeed, SkeletonProfile, SkeletonRows, SkeletonStats } from '../components/Skeleton';
 import { relativeTime } from '../lib/format';
+import { ShareProfile } from '../components/ShareProfile';
 import { useApp } from '../state/app';
 import { StatsPanel } from '../components/Stats';
 import { CollectionView, VisitCard } from './CollectionScreens';
@@ -70,10 +71,13 @@ export function FriendsScreen() {
     <div className="screen">
       <div className="row-between page-title">
         <h1 className="t-display">{t('Freunde')}</h1>
+        <div className="row-gap" style={{ gap: 4 }}>
+        <ShareProfile />
         <button className="icon-btn bell-btn" onClick={() => app.push({ kind: 'notifications' })} aria-label={unread ? t('Mitteilungen, {n} neu', { n: unread }) : t('Mitteilungen')}>
           <Icon name="bell" />
           {unread > 0 && <span className="badge">{unread}</span>}
         </button>
+        </div>
       </div>
       <div className="input-icon">
         <Icon name="search" />
@@ -132,7 +136,7 @@ export function FriendsScreen() {
           <div style={{ marginTop: 16 }}>
             {view === 'feed' ? (
               !feed ? <SkeletonFeed /> : feed.length === 0 ? (
-                <Empty icon="feed" title={t('Noch nichts los')} text={t('Hier siehst du, wo deine Freunde eingecheckt haben. Such oben nach ihrem Benutzernamen.')} />
+                <Empty icon="feed" title={t('Noch nichts los')} text={t('Hier siehst du, wo deine Freunde eingecheckt haben. Such oben nach ihrem Benutzernamen oder teil dein Profil.')} action={friends?.length === 0 ? <ShareProfile variant="button" /> : undefined} />
               ) : (
                 feed.map((f) => (
                   <div key={f.checkin.id} style={{ marginBottom: 12 }}>
@@ -145,7 +149,7 @@ export function FriendsScreen() {
                 )).concat(<Sentinel key="more" onVisible={loadMore} active={!feedEnd} />)
               )
             ) : !friends ? <SkeletonRows avatar /> : friends.length === 0 ? (
-              <Empty icon="friends" title={t('Noch keine Freunde')} text={t('Such oben nach einem Benutzernamen und schick eine Anfrage.')} />
+              <Empty icon="friends" title={t('Noch keine Freunde')} text={t('Such oben nach einem Benutzernamen oder teil dein Profil. Wer den Link öffnet, kann dir direkt eine Anfrage schicken.')} action={<ShareProfile variant="button" />} />
             ) : (
               <ul className="list long">
                 {friends.map((u) => (
@@ -170,7 +174,7 @@ export function FriendsScreen() {
 }
 
 /** F3: Ohne Freundschaft nur Profilbild und Benutzername. */
-export function UserProfile({ id }: { id: string }) {
+export function UserProfile({ id, shared = false }: { id: string; shared?: boolean }) {
   const app = useApp();
   const [p, setP] = useState<PublicProfile | null | undefined>(undefined);
   const [entries, setEntries] = useState<CollectionEntry[] | null>(null);
@@ -214,6 +218,12 @@ export function UserProfile({ id }: { id: string }) {
           <p className={friends ? 'muted' : 't-h2'}>@{p.username}{friends && p.city ? ` · ${p.city}` : ''}</p>
         </div>
       </div>
+
+      {shared && p.friendship !== 'blocked' && (
+        <div style={{ marginTop: 20 }} role="status">
+          <Notice icon="friend-add">{friends ? t('Ihr seid schon befreundet.') : p.friendship === 'requested_by_me' ? t('Du hast @{name} schon angefragt.', { name: p.username }) : t('@{name} hat dir das Profil geteilt. Schick eine Anfrage, dann seht ihr gegenseitig eure Kneipen.', { name: p.username })}</Notice>
+        </div>
+      )}
 
       {p.friendship === 'blocked' && (
         <div className="stack" style={{ marginTop: 24 }}>

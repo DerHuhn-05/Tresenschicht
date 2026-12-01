@@ -18,6 +18,7 @@ import { LocationPrompt, NotifyPrompt, wantsNotifyPrompt } from './screens/Promp
 import { load } from './lib/storage';
 import { LOCATION_ASKED, LOCATION_GRANTED, useApp, type Route, type Tab } from './state/app';
 import { t } from './lib/i18n';
+import { clearSharedProfile, pendingSharedProfile } from './lib/share';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'map', label: t('Karte'), icon: 'map' },
@@ -34,7 +35,7 @@ function RouteView({ r }: { r: Route }) {
     case 'addPub': return <AddPub pos={r.pos} />;
     case 'details': return <DetailsScreen checkinId={r.checkinId} />;
     case 'visits': return <VisitsScreen pubId={r.pubId} userId={r.userId} />;
-    case 'user': return <UserProfile id={r.id} />;
+    case 'user': return <UserProfile id={r.id} shared={r.shared} />;
     case 'review': return <AdminScreen />;
     case 'editProfile': return <EditProfile />;
     case 'privacy': return <PrivacyScreen />;
@@ -116,6 +117,17 @@ export function App() {
     const onMsg = (e: MessageEvent) => e.data?.type === 'open' && open(e.data.url);
     navigator.serviceWorker?.addEventListener('message', onMsg);
     return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.user?.id]);
+
+  // geteiltes Profil (?add=…): nach dem Anmelden direkt öffnen, damit man die Anfrage schicken kann
+  useEffect(() => {
+    if (!app.user) return;
+    const shared = pendingSharedProfile();
+    if (!shared) return;
+    clearSharedProfile();
+    if (shared.id === app.user.id) app.notify(t('Das ist dein eigener Link. Teil ihn mit Freunden, damit sie dich hinzufügen.'), 'info');
+    else app.push({ kind: 'user', id: shared.id, shared: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.user?.id]);
 

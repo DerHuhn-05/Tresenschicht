@@ -7,11 +7,14 @@ import { MIN_AGE } from '../lib/rules';
 import { isDemo } from '../state/app';
 import { Datenschutz, Impressum } from './LegalScreens';
 import { LANG, setLang, t } from '../lib/i18n';
+import { pendingSharedProfile } from '../lib/share';
 
 type AuthView = 'welcome' | 'register' | 'login' | 'reset' | 'confirm' | 'impressum' | 'datenschutz';
 
 export function AuthFlow({ onDone }: { onDone: (u: User, isNew: boolean) => void }) {
   const [view, setView] = useState<AuthView>('welcome');
+  // über einen geteilten Profil-Link gekommen
+  const [shared] = useState(pendingSharedProfile);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState('');
 
@@ -51,6 +54,13 @@ export function AuthFlow({ onDone }: { onDone: (u: User, isNew: boolean) => void
         <p className="lead t-body">{t('Sammle die Kneipen, in denen du warst. Ein Tipp beim Reinkommen reicht. Deine Freunde sehen, wo ihr schon überall wart.')}</p>
       </div>
       <div className="btn-stack">
+        {shared && (
+          <Notice icon="friend-add">
+            {shared.username
+              ? t('@{name} möchte dich auf Tresenschicht hinzufügen. Erstell ein Konto oder melde dich an, dann siehst du das Profil.', { name: shared.username })
+              : t('Dir wurde ein Profil geteilt. Erstell ein Konto oder melde dich an, dann siehst du es.')}
+          </Notice>
+        )}
         <button className="btn btn-primary btn-block" onClick={() => setView('register')}>{t('Konto erstellen')}</button>
         <button className="btn btn-secondary btn-block" onClick={() => setView('login')}>{t('Anmelden')}</button>
         {isDemo && (

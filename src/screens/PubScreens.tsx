@@ -294,6 +294,34 @@ export function PubDetail({ id }: { id: string }) {
   );
 }
 
+/** Vollbild-Karte: Karte schieben, bis der Pin auf dem Eingang liegt, dann übernehmen. Vorhandene Kneipen sind zu sehen (gegen Doppelte). */
+function PickOnMap({ start, onClose, onPick }: { start?: LatLon; onClose: () => void; onPick: (c: LatLon) => void }) {
+  const [center, setCenter] = useState<LatLon | undefined>(start);
+  const app = useApp();
+  return (
+    <Page onBack={onClose} title={t('Standort wählen')}>
+      <div style={{ position: 'absolute', inset: 0, top: 'calc(env(safe-area-inset-top) + 53px)', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
+          <PubMap
+            loadTile={(z, x, y) => api.pubTile(z, x, y)}
+            dataVersion={app.version}
+            initialCenter={start}
+            initialZoom={start ? 18 : 6}
+            userPos={app.location.pos}
+            onMove={(_, c) => setCenter(c)}
+            label={t('Standort der neuen Kneipe wählen')}
+          />
+          <img src={markerLight} alt="" width={40} height={48} style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -100%)', pointerEvents: 'none' }} />
+        </div>
+        <div style={{ padding: '12px 16px calc(12px + env(safe-area-inset-bottom))', background: 'var(--bg)', borderTop: '1px solid var(--border-subtle)' }}>
+          <p className="t-secondary muted" style={{ marginBottom: 8 }}>{t('Schieb die Karte, bis der Pin auf dem Eingang liegt.')}</p>
+          <button className="btn btn-primary btn-block" disabled={!center} onClick={() => center && onPick(center)}>{t('Diesen Ort übernehmen')}</button>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
 /** Admin: alle Angaben der Kneipe direkt ändern */
 function AdminEditPub({ pub, onClose, onSaved }: { pub: Pub; onClose: () => void; onSaved: (p: Pub) => void }) {
   const app = useApp();
@@ -490,6 +518,7 @@ export function AddPub({ pos }: { pos?: LatLon }) {
   const [city, setCity] = useState(app.user?.city ?? '');
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [where, setWhere] = useState<LatLon | undefined>(pos);
+  const [full, setFull] = useState(false);
   const [similar, setSimilar] = useState<Pub[] | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -741,7 +770,25 @@ export function AddPub({ pos }: { pos?: LatLon }) {
           <div style={{ height: 220, position: 'relative', borderRadius: 8, overflow: 'hidden', border: '2px solid var(--border)' }}>
             <PubMap ref={mapRef} pubs={[]} initialCenter={where ?? app.location.pos} initialZoom={17} userPos={app.location.pos} onMove={(_, c) => setWhere(c)} label={t('Standort der neuen Kneipe wählen')} />
             <img src={markerLight} alt="" width={40} height={48} style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -100%)', pointerEvents: 'none' }} />
+            <button type="button" className="icon-btn map-full-btn" onClick={() => setFull(true)} aria-label={t('Karte im Vollbild öffnen')}>
+              <Icon name="map" size={20} />
+            </button>
           </div>
+          <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setFull(true)}>
+            <Icon name="map" size={20} />
+            {t('Auf der Karte im Vollbild wählen')}
+          </button>
+          {full && (
+            <PickOnMap
+              start={where ?? app.location.pos}
+              onClose={() => setFull(false)}
+              onPick={(c) => {
+                setFull(false);
+                setWhere(c);
+                setTimeout(() => mapRef.current?.flyTo(c, 18), 60);
+              }}
+            />
+          )}
         </div>
         <div className="field">
           <span className="field-label">{t('Foto von außen (optional)')}</span>

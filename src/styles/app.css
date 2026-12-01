@@ -1674,3 +1674,12 @@ button.pub-stat { cursor: pointer; }
 .admin-facts dd { margin: 0; min-width: 0; word-break: break-word; }
 
 .btn > svg { flex: none; }
+
+.map-full-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+}

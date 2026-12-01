@@ -630,4 +630,8 @@ export const EN: Record<string, string> = {
   "Geschlossen": "Closed",
   "Wird geprüft": "Under review",
   "Der Name fehlt.": "The name is missing.",
+  "Karte im Vollbild öffnen": "Open map full screen",
+  "Auf der Karte im Vollbild wählen": "Choose on full-screen map",
+  "Standort wählen": "Choose location",
+  "Diesen Ort übernehmen": "Use this location",
 };

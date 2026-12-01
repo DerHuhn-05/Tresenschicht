@@ -85,6 +85,8 @@ export const useApp = () => useContext(Ctx)!;
 const isDemo = api.mode === 'demo';
 /** Gesetzt, sobald die App einmal nach dem Standort gefragt hat (Onboarding erledigt). */
 export const LOCATION_ASKED = 'kneipen-location-asked';
+/** Gesetzt, sobald auf diesem Gerät einmal ein Standort ankam (Freigabe ist erteilt) */
+export const LOCATION_GRANTED = 'kneipen-location-granted';
 
 /** Home-Bildschirm-App (iOS): hat eigene Freigaben, getrennt von Safari */
 export const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -97,7 +99,7 @@ export function AppProvider({ children, initialUser }: { children: ReactNode; in
   const [version, setVersion] = useState(0);
   const [lastCheckIn, setLastCheckIn] = useState<CheckIn | null>(null);
   const [location, setLocation] = useState<LocationState>(() => {
-    if (load('kneipen-location-granted', false)) save(LOCATION_ASKED, true); // ältere Version
+    if (load(LOCATION_GRANTED, false)) save(LOCATION_ASKED, true); // ältere Version
 
     const simulated = isDemo && load('kneipen-demo-simulate', true);
     return simulated
@@ -139,7 +141,7 @@ export function AppProvider({ children, initialUser }: { children: ReactNode; in
     save(LOCATION_ASKED, true);
     setLocation((l) => (l.status === 'ok' ? l : { ...l, status: 'asking' }));
     const ok = (coarse: boolean) => (p: GeolocationPosition) => {
-      save('kneipen-location-granted', true);
+      save(LOCATION_GRANTED, true);
       setLocation((l) =>
         // ein grober Standort ersetzt nie einen genauen
         coarse && l.status === 'ok' && !l.simulated && (l.accuracy ?? Infinity) <= p.coords.accuracy

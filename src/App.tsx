@@ -15,7 +15,7 @@ import { NotificationsScreen, NotifySettings } from './screens/NotificationScree
 import { pushState, refreshPush, setBadge, type PushState } from './lib/push';
 import { LocationPrompt, NotifyPrompt, wantsNotifyPrompt } from './screens/Prompts';
 import { load } from './lib/storage';
-import { LOCATION_ASKED, useApp, type Route, type Tab } from './state/app';
+import { LOCATION_ASKED, LOCATION_GRANTED, useApp, type Route, type Tab } from './state/app';
 import { t } from './lib/i18n';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -71,10 +71,16 @@ export function App() {
   };
   useEffect(() => {
     if (!app.user || (onboarding && !app.location.simulated && app.location.status === 'off')) return;
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       const l = loc.current;
+      // Schon freigegeben (laut Gerät oder weil hier schon einmal ein Standort ankam): nicht fragen,
+      // nur die Abfrage im Hintergrund starten, falls sie noch nicht läuft
+      const perm = await navigator.permissions?.query({ name: 'geolocation' }).then((p) => p.state).catch(() => null);
+      const granted = perm === 'granted' || load(LOCATION_GRANTED, false);
+      const missing = !l.simulated && (l.status === 'off' || l.status === 'denied');
+      if (granted && missing && l.status === 'off') app.requestLocation();
       // nach der Standort-Erklärung beim ersten Start nicht gleich noch einmal fragen
-      if (!onboardingShown.current && !l.simulated && (l.status === 'off' || l.status === 'denied')) setPrompt({ k: 'location' });
+      if (!granted && missing && !onboardingShown.current) setPrompt({ k: 'location' });
       else askNotify();
     }, 2500);
     return () => clearTimeout(timer);

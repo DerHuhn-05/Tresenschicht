@@ -1,11 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { LatLon } from '../lib/geo';
 import type {
-  Api, Bounds, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, NearbyResult, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, SignUpData, User,
+  Api, Bounds, CountryTotal, AdminCounts, AdminEditQuery, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, NearbyResult, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, SignUpData, User,
 } from './types';
 import { t } from '../lib/i18n';
 import { groupFriends, searchFilter } from './search';
-import { FEED_PAGE, NOTIFY_DEFAULTS } from './types';
+import { ADMIN_PAGE, FEED_PAGE, NOTIFY_DEFAULTS } from './types';
 import { recordCall } from '../lib/perf';
 
 // Echtes Backend (supabase/schema.sql). Alle Regeln prüft der Server; die App zeigt nur an.
@@ -70,6 +70,8 @@ function translate(msg: string): string {
   if (/only request this after|security purposes/i.test(msg)) return t('Bitte warte kurz, bevor du einen neuen Code anforderst.');
   if (/rate limit/i.test(msg)) return t('Gerade wurden zu viele E-Mails verschickt. Versuch es später noch einmal.');
   if (/should be different|same.*password/i.test(msg)) return t('Das neue Passwort muss sich vom alten unterscheiden.');
+  if (/row-level security|violates row-level|Unauthorized/i.test(msg) && /object|storage|bucket/i.test(msg)) return t('Das Bild konnte gerade nicht gespeichert werden. Versuch es später noch einmal.');
+  if (/mime type|invalid_mime|payload too large|exceeded the maximum/i.test(msg)) return t('Dieses Bild können wir nicht speichern. Versuch ein anderes Foto.');
   if (/Zeitüberschreitung|timeout|AbortError/i.test(msg)) return t('Der Server antwortet gerade nicht. Prüf deine Verbindung und versuch es noch einmal.');
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return t('Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.');
   return t(msg);
@@ -113,9 +115,12 @@ export class SupabaseApi implements Api {
   }
 
   private async uploadAvatar(blob: Blob) {
+    // eigener Name je Bild: kein Überschreiben nötig (upsert verlangt zusätzliche Lese-Rechte im Speicher)
     const path = `${this.uid()}/avatar-${Date.now()}.jpg`;
-    must(await this.sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }));
+    const old = (await this.sb.from('profiles').select('avatar_path').eq('id', this.uid()).single()).data?.avatar_path as string | undefined;
+    must(await this.sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
     must(await this.sb.from('profiles').update({ avatar_path: path }).eq('id', this.uid()));
+    if (old && old !== path) await this.sb.storage.from('avatars').remove([old]).catch(() => {}); // altes Bild aufräumen
   }
 
   // Konto
@@ -353,6 +358,43 @@ export class SupabaseApi implements Api {
       id: r.id, kind: r.kind, pub: r.pubs ? toPub(r.pubs) : undefined, proposal: r.vorschlag,
       username: r.profiles?.username ?? 'unbekannt', at: r.created_at, status: r.status,
     }));
+  }
+
+  async adminEdits({ status, kind, before }: AdminEditQuery): Promise<PubEdit[]> {
+    let q = this.sb
+      .from('pub_edits')
+      .select(`id, kind, vorschlag, status, created_at, pubs(${PUB_COLS}), profiles!pub_edits_user_id_fkey(username), reviewer:profiles!pub_edits_reviewed_by_fkey(username)`)
+      .order('created_at', { ascending: status === 'offen' })
+      .limit(ADMIN_PAGE);
+    q = status === 'offen' ? q.eq('status', 'offen') : q.neq('status', 'offen');
+    if (kind) q = q.eq('kind', kind);
+    if (before) q = status === 'offen' ? q.gt('created_at', before) : q.lt('created_at', before);
+    const rows = must(await q) as Row[];
+    // Fotos der Vorschläge (privater Speicher): signierte Adressen in einem Rutsch
+    await this.signedUrls(rows.map((r) => r.vorschlag?.photoPath).filter(Boolean)).catch(() => {});
+    return rows.map((r) => ({
+      id: r.id, kind: r.kind, pub: r.pubs ? toPub(r.pubs) : undefined,
+      proposal: { ...r.vorschlag, photoUrl: r.vorschlag?.photoPath ? this.urlCache.get(r.vorschlag.photoPath) : undefined },
+      username: r.profiles?.username ?? 'unbekannt', at: r.created_at, status: r.status, reviewer: r.reviewer?.username,
+    }));
+  }
+
+  async adminCounts(): Promise<AdminCounts> {
+    const count = async (q: PromiseLike<{ count: number | null; error: { message: string } | null }>) => {
+      const r = await q;
+      if (r.error) throw new Error(translate(r.error.message));
+      return r.count ?? 0;
+    };
+    const edits = () => this.sb.from('pub_edits').select('id', { count: 'exact', head: true });
+    const [offen, neu, aenderung, geschlossen, erledigt, reports] = await Promise.all([
+      count(edits().eq('status', 'offen')),
+      count(edits().eq('status', 'offen').eq('kind', 'neu')),
+      count(edits().eq('status', 'offen').eq('kind', 'aenderung')),
+      count(edits().eq('status', 'offen').eq('kind', 'geschlossen')),
+      count(edits().neq('status', 'offen')),
+      count(this.sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'offen')),
+    ]);
+    return { offen, neu, aenderung, geschlossen, erledigt, reports };
   }
 
   async review(id: string, accept: boolean) {

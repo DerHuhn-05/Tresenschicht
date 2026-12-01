@@ -161,6 +161,40 @@ export function NotifyControls({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** Ein Punkt „Mitteilungen“ mit Zusammenfassung; antippen klappt Push und alle Arten zum Umschalten auf */
+export function NotifyGroup() {
+  const app = useApp();
+  const [open, setOpen] = useState(false);
+  const [summary, setSummary] = useState('');
+  useEffect(() => {
+    if (open) return; // nach dem Zuklappen neu zusammenfassen
+    Promise.all([api.notifyPrefs().catch(() => NOTIFY_DEFAULTS), pushState().catch(() => 'unsupported' as const)]).then(([prefs, state]) => {
+      const keys = PREFS.filter((p) => !p.admin || app.user?.isAdmin).map((p) => p.key);
+      const on = keys.filter((k) => prefs[k]).length;
+      const push = state === 'on' ? t('Push an') : state === 'off' ? t('Push aus') : t('nur in der App');
+      setSummary(`${push} · ${t('{a} von {b} Arten', { a: on, b: keys.length })}`);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  return (
+    <div className={`group${open ? ' open' : ''}`}>
+      <button type="button" className="list-row group-head" aria-expanded={open} aria-controls="notify-group" onClick={() => setOpen(!open)}>
+        <Icon name="bell" />
+        <div className="grow">
+          <div className="title">{t('Mitteilungen')}</div>
+          {summary && <div className="sub">{summary}</div>}
+        </div>
+        <span className="chev"><Icon name="chevron-down" /></span>
+      </button>
+      {open && (
+        <div id="notify-group" className="group-body">
+          <NotifyControls compact />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Schalter im iPhone-Stil (Kontrollkästchen mit role=switch) */
 export function Switch({ checked, onChange, label, sub, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; sub?: string; disabled?: boolean }) {
   return (

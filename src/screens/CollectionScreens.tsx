@@ -98,7 +98,7 @@ export function CollectionScreen() {
             {saved.map((p) => (
               <li key={p.id}>
                 <button className="list-row" onClick={() => app.push({ kind: 'pub', id: p.id })}>
-                  <Icon name="bookmark" />
+                  <Icon name="bookmark-filled" />
                   <div className="grow">
                     <div className="title">{p.name}</div>
                     <div className="sub">{[p.city, visited.has(p.id) ? t('schon besucht') : null].filter(Boolean).join(' · ')}</div>

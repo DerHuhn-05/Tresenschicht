@@ -5,9 +5,9 @@ import { load, save } from '../lib/storage';
 import { CELLS_PER_TILE, DETAIL_ZOOM, latToTileY, lonToTileX } from '../lib/tiles';
 import { DEMO_FRIENDS, DEMO_PUBS } from './demoData';
 import { groupFriends, searchFilter } from './search';
-import { FEED_PAGE, NOTIFY_DEFAULTS } from './types';
+import { ADMIN_PAGE, FEED_PAGE, NOTIFY_DEFAULTS } from './types';
 import type {
-  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, User,
+  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, User,
 } from './types';
 import { t } from '../lib/i18n';
 
@@ -365,6 +365,33 @@ export class DemoApi implements Api {
           username: this.db.users.find((u) => u.id === e.userId)?.username ?? 'unbekannt',
         }))
     );
+  }
+
+  async adminEdits({ status, kind, before }: AdminEditQuery): Promise<PubEdit[]> {
+    if (!this.me().isAdmin) throw new Error(t('Nur für die Prüfung freigeschaltete Konten.'));
+    const list = this.db.edits
+      .filter((e) => (status === 'offen' ? e.status === 'offen' : e.status !== 'offen') && (!kind || e.kind === kind))
+      .sort((a, b) => (status === 'offen' ? a.at.localeCompare(b.at) : b.at.localeCompare(a.at)))
+      .filter((e) => !before || (status === 'offen' ? e.at > before : e.at < before))
+      .slice(0, ADMIN_PAGE);
+    return this.wait(list.map((e) => ({
+      id: e.id, kind: e.kind, proposal: e.proposal, at: e.at, status: e.status,
+      pub: e.pubId ? this.pub(e.pubId) : undefined,
+      username: this.db.users.find((u) => u.id === e.userId)?.username ?? 'unbekannt',
+      reviewer: e.status !== 'offen' ? this.me().username : undefined,
+    })));
+  }
+
+  async adminCounts(): Promise<AdminCounts> {
+    const open = this.db.edits.filter((e) => e.status === 'offen');
+    return this.wait({
+      offen: open.length,
+      neu: open.filter((e) => e.kind === 'neu').length,
+      aenderung: open.filter((e) => e.kind === 'aenderung').length,
+      geschlossen: open.filter((e) => e.kind === 'geschlossen').length,
+      erledigt: this.db.edits.length - open.length,
+      reports: this.db.reports.filter((r) => (r.status ?? 'offen') === 'offen').length,
+    });
   }
 
   async review(id: string, accept: boolean) {

@@ -184,7 +184,26 @@ export interface PubEdit {
   username: string;
   at: string;
   status: 'offen' | 'angenommen' | 'abgelehnt';
+  /** wer entschieden hat (nur bei erledigten) */
+  reviewer?: string;
 }
+
+/** Admin-Bereich: Anfragen filtern und seitenweise laden */
+export interface AdminEditQuery {
+  status: 'offen' | 'erledigt';
+  kind?: PubEdit['kind'] | null;
+  /** Zeitpunkt des letzten geladenen Eintrags (nächste Seite) */
+  before?: string;
+}
+export interface AdminCounts {
+  offen: number;
+  neu: number;
+  aenderung: number;
+  geschlossen: number;
+  erledigt: number;
+  reports: number;
+}
+export const ADMIN_PAGE = 30;
 
 /** Ein Zählfeld der Karte: Anzahl Kneipen, mittlere Lage; bei genau einer Kneipe die Kneipe selbst. */
 export interface PubCell {
@@ -315,5 +334,8 @@ export interface Api {
   unblockUser(userId: string): Promise<void>;
   blockedUsers(): Promise<PublicProfile[]>;
   reportQueue(): Promise<ReportItem[]>;
+  /** Admin: alle Anfragen zu Kneipen (Server lässt nur Admins fremde sehen) */
+  adminEdits(q: AdminEditQuery): Promise<PubEdit[]>;
+  adminCounts(): Promise<AdminCounts>;
   resolveReport(item: ReportItem, removeContent: boolean): Promise<void>;
 }

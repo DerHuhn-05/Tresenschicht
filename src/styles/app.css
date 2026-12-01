@@ -626,7 +626,7 @@ textarea.input {
 /* Tab-Leiste */
 :root {
   /* Abstand der schwebenden Menüleiste vom unteren Rand und ihre Höhe */
-  --tabbar-gap: max(12px, calc(env(safe-area-inset-bottom) - 10px));
+  --tabbar-gap: max(8px, calc(env(safe-area-inset-bottom) - 24px));
   --tabbar-height: 64px;
   --tabbar-space: calc(var(--tabbar-gap) + var(--tabbar-height) + var(--space-3));
 }
@@ -1618,3 +1618,57 @@ button.pub-stat { cursor: pointer; }
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Profilbild im eigenen Profil: antippbar, mit Kamera-Abzeichen */
+.avatar-edit { position: relative; padding: 0; border: 0; background: none; border-radius: var(--radius-full); cursor: pointer; }
+.avatar-edit-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.avatar-edit-badge svg { --accent: var(--on-accent); }
+.avatar-edit-badge .spinner { width: 16px; height: 16px; border-width: 2px; }
+
+/* Aufklappbarer Punkt in den Einstellungen (Mitteilungen) */
+.group { border-radius: var(--radius-md); background: var(--surface); border: var(--stroke-hairline) solid var(--border-subtle); overflow: hidden; }
+.group-head { border-radius: 0; }
+.group-head .chev svg { transition: transform 220ms ease; }
+.group.open .group-head .chev svg { transform: rotate(180deg); }
+.group-body { padding: var(--space-2) var(--space-4) var(--space-4); border-top: var(--stroke-hairline) solid var(--border-subtle); animation: fade-in 180ms ease-out; }
+
+/* Admin-Bereich */
+.admin-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+.admin-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: var(--stroke-hairline) solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-tile .n { font-size: 24px; line-height: 28px; font-weight: 800; }
+.admin-tile .l { font-size: 13px; line-height: 17px; color: var(--text-muted); }
+.admin-tile.on { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
+.status-tag { flex: none; padding: 2px 10px; border-radius: var(--radius-full); font-size: 12px; line-height: 18px; font-weight: 700; background: var(--border-subtle); color: var(--text); }
+.status-tag.offen { background: var(--accent-subtle); color: var(--on-accent-subtle); }
+.status-tag.angenommen { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
+.status-tag.abgelehnt { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.admin-facts { margin: var(--space-2) 0 0; display: grid; gap: 6px; }
+.admin-facts div { display: grid; grid-template-columns: 8.5em 1fr; gap: var(--space-2); font-size: 15px; line-height: 21px; }
+.admin-facts dt { color: var(--text-muted); }
+.admin-facts dd { margin: 0; min-width: 0; word-break: break-word; }

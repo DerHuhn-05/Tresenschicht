@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, type CheckIn, type FriendAtPub, type Pub, type PubCategory, type PubFeature, type PubType, type ReportItem } from '../api';
+import { api, type CheckIn, type FriendAtPub, type Pub, type PubCategory, type PubFeature, type PubType } from '../api';
 import { Icon, type IconName } from '../components/Icon';
-import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet, Spinner } from '../components/ui';
+import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet } from '../components/ui';
 import { formatDate, formatDistance, plural, PUB_TYPE_LABEL, relativeTime } from '../lib/format';
 import { distanceM, type LatLon } from '../lib/geo';
 import { GPS_ALLOWANCE_M, MAX_ACCURACY_M, RADIUS_M, REFUSAL_TEXT } from '../lib/rules';
@@ -163,7 +163,7 @@ export function PubDetail({ id }: { id: string }) {
             }
           }}
         >
-          <Icon name="bookmark" />
+          <Icon name={saved ? 'bookmark-filled' : 'bookmark'} />
           {saved ? t('Gemerkt') : t('Will ich hin')}
         </button>
       </div>
@@ -662,75 +662,6 @@ export function AddPub({ pos }: { pos?: LatLon }) {
           {sending ? t('Wird gesendet …') : checkInNow ? t('Eintragen und einchecken') : t('Zur Prüfung senden')}
         </button>
       </form>
-    </Page>
-  );
-}
-
-export function ReviewQueue() {
-  const app = useApp();
-  const [items, setItems] = useState<Awaited<ReturnType<typeof api.reviewQueue>> | null>(null);
-  const [reports, setReports] = useState<ReportItem[] | null>(null);
-  const reload = () => {
-    api.reviewQueue().then(setItems).catch((e) => app.notify(e.message, 'error'));
-    api.reportQueue().then(setReports).catch(() => setReports([]));
-  };
-  useEffect(() => {
-    reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const kindLabel = { neu: t('Neue Kneipe'), aenderung: t('Änderung'), geschlossen: t('Geschlossen gemeldet') };
-  return (
-    <Page onBack={app.pop} title={t('Prüfliste')} subtle>
-      <h2 className="t-h3 section-title">{t('Gemeldete Beiträge')}</h2>
-      {!reports ? <Spinner /> : reports.length === 0 ? (
-        <p className="muted" style={{ marginBottom: 24 }}>{t('Keine Meldungen.')}</p>
-      ) : (
-        <div style={{ marginBottom: 24 }}>
-          {reports.map((r) => (
-            <div className="feed-item" key={r.id}>
-              <p className="t-caption muted">{t('Gemeldet von @{name}', { name: r.reporter })} · {relativeTime(r.at)}</p>
-              <h3 className="t-body-strong" style={{ marginTop: 4 }}>{t('@{name} im {pub}', { name: r.author, pub: r.pubName })}</h3>
-              {(r.drink || r.bartender) && <p className="t-secondary muted">{[r.drink && t(r.drink), r.bartender && `${t('Barkeeper')}: ${r.bartender}`].filter(Boolean).join(' · ')}</p>}
-              {r.note && <p style={{ marginTop: 4 }}>{r.note}</p>}
-              {r.photoUrl && <img className="feed-photo" src={r.photoUrl} alt={t('Gemeldetes Foto von {name}', { name: r.author })} loading="lazy" decoding="async" />}
-              {!r.note && !r.photoUrl && !r.drink && !r.bartender && <p className="muted t-secondary">{t('Der Beitrag hat keinen Text und kein Foto mehr.')}</p>}
-              <div className="row-gap" style={{ marginTop: 12 }}>
-                <button className="btn btn-danger" onClick={async () => { await api.resolveReport(r, true); app.notify(t('Text und Foto entfernt.'), 'success'); reload(); }}>{t('Inhalt entfernen')}</button>
-                <button className="btn btn-secondary" onClick={async () => { await api.resolveReport(r, false); reload(); }}>{t('Meldung verwerfen')}</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      <h2 className="t-h3 section-title">{t('Kneipen')}</h2>
-      {!items ? <Spinner /> : items.length === 0 ? (
-        <p className="muted">{t('Nichts zu prüfen.')}</p>
-      ) : (
-        items.map((e) => (
-          <div className="feed-item" key={e.id}>
-            <p className="t-caption muted">{kindLabel[e.kind]} · {t('von @{name}', { name: e.username })} · {relativeTime(e.at)}</p>
-            <h2 className="t-h3" style={{ marginTop: 4 }}>{e.kind === 'neu' ? e.proposal.name : e.pub?.name}</h2>
-            {e.kind === 'neu' && <p className="t-secondary muted">{PUB_TYPE_LABEL[e.proposal.type ?? 'kneipe']} · {[e.proposal.address, e.proposal.city].filter(Boolean).join(', ')}</p>}
-            {e.kind === 'neu' && e.proposal.addressVerified !== undefined && (
-              <p className={`addr-state ${e.proposal.addressVerified ? 'ok' : 'warn'}`}>
-                <Icon name={e.proposal.addressVerified ? 'success' : 'warning'} size={16} />
-                {e.proposal.addressVerified ? t('Adresse in OpenStreetMap gefunden') : t('Adresse nicht bestätigt, bitte genau prüfen')}
-              </p>
-            )}
-            {e.kind === 'aenderung' && (
-              <p className="t-secondary">
-                {e.proposal.name && <>{t('Name')}: {e.pub?.name} → <strong>{e.proposal.name}</strong><br /></>}
-                {e.proposal.openingHours && <>{t('Öffnungszeiten')}: <strong>{e.proposal.openingHours}</strong></>}
-              </p>
-            )}
-            {e.proposal.photoUrl && <img className="feed-photo" src={e.proposal.photoUrl} alt={t('Foto von {name}', { name: e.proposal.name ?? '' })} loading="lazy" decoding="async" />}
-            <div className="row-gap" style={{ marginTop: 12 }}>
-              <button className="btn btn-primary" onClick={async () => { await api.review(e.id, true); app.bump(); reload(); }}>{t('Annehmen')}</button>
-              <button className="btn btn-secondary" onClick={async () => { await api.review(e.id, false); reload(); }}>{t('Ablehnen')}</button>
-            </div>
-          </div>
-        ))
-      )}
     </Page>
   );
 }

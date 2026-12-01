@@ -8,7 +8,8 @@ import { CollectionScreen, DetailsScreen, VisitsScreen } from './screens/Collect
 import { FriendsScreen, UserProfile } from './screens/FriendScreens';
 import { MapScreen } from './screens/MapScreen';
 import { BlockedUsers, EditProfile, LocationHelp, PrivacyScreen, ProfileScreen } from './screens/ProfileScreens';
-import { AddPub, PubDetail, ReviewQueue, SearchScreen } from './screens/PubScreens';
+import { AddPub, PubDetail, SearchScreen } from './screens/PubScreens';
+import { AdminScreen } from './screens/AdminScreen';
 import { Datenschutz, Impressum } from './screens/LegalScreens';
 import { HelpScreen } from './screens/HelpScreen';
 import { NotificationsScreen, NotifySettings } from './screens/NotificationScreens';
@@ -34,7 +35,7 @@ function RouteView({ r }: { r: Route }) {
     case 'details': return <DetailsScreen checkinId={r.checkinId} />;
     case 'visits': return <VisitsScreen pubId={r.pubId} userId={r.userId} />;
     case 'user': return <UserProfile id={r.id} />;
-    case 'review': return <ReviewQueue />;
+    case 'review': return <AdminScreen />;
     case 'editProfile': return <EditProfile />;
     case 'privacy': return <PrivacyScreen />;
     case 'impressum': return <Impressum onBack={app.pop} />;

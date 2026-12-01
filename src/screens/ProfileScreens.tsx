@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, type CheckIn, type CollectionEntry, type PublicProfile } from '../api';
 import { Icon, type IconName } from '../components/Icon';
 import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet } from '../components/ui';
 import { remove } from '../lib/storage';
+import { shrinkPhoto } from '../lib/image';
 import { isDemo, standalone, useApp, type Route } from '../state/app';
 import { BadgeGrid } from '../components/Badges';
 import { badgesOf } from '../lib/badges';
 import { StatsPanel, StatTile } from '../components/Stats';
 import { relativeTime } from '../lib/format';
 import { USERNAME } from './AuthScreens';
-import { NotifyControls } from './NotificationScreens';
+import { NotifyGroup } from './NotificationScreens';
 import { VisitCard } from './CollectionScreens';
 import { LANG, plural, setLang, t, type Lang } from '../lib/i18n';
 import { SkeletonRows, SkeletonStats } from '../components/Skeleton';
@@ -26,6 +27,38 @@ function Row({ icon, title, sub, onClick, danger }: { icon: IconName; title: str
         {!danger && <span className="chev"><Icon name="chevron-right" /></span>}
       </button>
     </li>
+  );
+}
+
+/** Profilbild im eigenen Profil: Antippen wählt ein neues Bild und speichert es sofort */
+function AvatarEdit() {
+  const app = useApp();
+  const u = app.user!;
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  async function pick(file?: File) {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const blob = await shrinkPhoto(file, 'avatar');
+      setPreview(URL.createObjectURL(blob)); // sofort zeigen, während im Hintergrund gespeichert wird
+      app.setUser(await api.updateProfile({ avatar: blob }));
+      app.notify(t('Profilbild gespeichert.'), 'success');
+    } catch (e) {
+      setPreview(null);
+      app.notify((e as Error).message || t('Dieses Foto lässt sich nicht öffnen. Wähle ein anderes.'), 'error');
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  }
+  return (
+    <button type="button" className="avatar-edit" onClick={() => input.current?.click()} disabled={busy} aria-label={t('Profilbild ändern')}>
+      <Avatar url={preview ?? u.avatarUrl} name={u.username} size="lg" />
+      <span className="avatar-edit-badge" aria-hidden="true">{busy ? <span className="spinner" /> : <Icon name="camera" size={18} />}</span>
+      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+    </button>
   );
 }
 
@@ -69,7 +102,7 @@ export function ProfileScreen() {
     <div className="screen">
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
         <div className="row-between" style={{ width: '100%', alignItems: 'flex-start' }}>
-          <Avatar url={u.avatarUrl} name={u.username} size="lg" />
+          <AvatarEdit />
           <button className="icon-btn settings-btn" aria-label={t('Einstellungen')} onClick={() => setSettings(true)}>
             <Icon name="settings" />
           </button>
@@ -169,7 +202,7 @@ export function ProfileScreen() {
             </section>
 
             <section style={{ marginTop: 24 }}>
-              <NotifyControls compact />
+              <NotifyGroup />
             </section>
 
             <section style={{ marginTop: 24 }}>
@@ -179,7 +212,7 @@ export function ProfileScreen() {
                 <Row icon="location" title={t('Standort')} sub={locText} onClick={() => go({ kind: 'locationHelp' })} />
                 <Row icon="lock" title={t('Privatsphäre und Datenschutz')} sub={t('Dein Profil ist privat')} onClick={() => go({ kind: 'privacy' })} />
                 <Row icon="close" title={t('Gesperrte Nutzer')} onClick={() => go({ kind: 'blocked' })} />
-                {u.isAdmin && <Row icon="flag" title={t('Prüfliste')} sub={t('Neue Kneipen und Änderungen')} onClick={() => go({ kind: 'review' })} />}
+                {u.isAdmin && <Row icon="flag" title={t('Admin-Bereich')} sub={t('Alle Anfragen zu Kneipen und Meldungen')} onClick={() => go({ kind: 'review' })} />}
               </ul>
             </section>
 

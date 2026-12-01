@@ -149,6 +149,7 @@ export function Datenschutz({ onBack }: { onBack: () => void }) {
           rows={[
             ['Supabase (Supabase Inc., USA)', 'Konten, Check-ins, Fotos speichern, E-Mails mit Code', 'alle Daten aus der Tabelle oben', 'Rechenzentrum in Frankfurt am Main (EU)'],
             ['OpenFreeMap (openfreemap.org)', 'Kartenbild anzeigen', 'IP-Adresse und angezeigter Kartenausschnitt', 'siehe openfreemap.org'],
+            ['Photon (komoot GmbH, photon.komoot.io)', 'Adresse beim Eintragen einer Kneipe suchen und prüfen', 'IP-Adresse, eingetippte Adresse, Position des Pins', 'Deutschland (EU)'],
             ['GitHub Pages (GitHub Inc., USA)', 'App-Dateien ausliefern', 'IP-Adresse', 'USA (EU-US Data Privacy Framework)'],
             ['Push-Dienst deines Geräts (Apple, Google oder Mozilla)', 'Mitteilungen zustellen, nur wenn du Push eingeschaltet hast', 'Text der Mitteilung, Geräte-Kennung für Push', 'je nach Hersteller, u. a. USA (EU-US Data Privacy Framework)'],
           ]}

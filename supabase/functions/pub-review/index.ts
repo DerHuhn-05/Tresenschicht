@@ -93,6 +93,7 @@ async function loadEdit(id: string) {
     lat, lon,
     openingHours: v.openingHours ?? null,
     withCheckIn: !!v.checkin,
+    addressVerified: v.addressVerified as boolean | null | undefined,
     photoUrl,
   };
 }
@@ -105,7 +106,10 @@ function details(e: Edit) {
     if (e.name && e.name !== e.currentName) rows.unshift(['Neuer Name', `${e.currentName} → ${e.name}`]);
     if (e.openingHours) rows.push(['Öffnungszeiten', e.openingHours]);
   }
-  if (e.kind === 'neu') rows.push(['Check-in vor Ort', e.withCheckIn ? 'ja' : 'nein']);
+  if (e.kind === 'neu') {
+    rows.push(['Adresse in OpenStreetMap', e.addressVerified === true ? 'gefunden, passt zum Pin' : e.addressVerified === false ? 'nicht bestätigt, bitte genau prüfen' : 'nicht geprüft']);
+    rows.push(['Check-in vor Ort', e.withCheckIn ? 'ja' : 'nein']);
+  }
   rows.push(['Von', `@${e.username}`]);
   return rows;
 }

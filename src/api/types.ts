@@ -122,6 +122,8 @@ export interface NewPubProposal {
   address: string;
   city: string;
   photo?: Blob;
+  /** Adresse mit OpenStreetMap abgeglichen (Vorschlag gewählt oder passt zum Pin) */
+  addressVerified?: boolean;
   /** Vor Ort: gleich einchecken (gleiche Regeln wie beim normalen Check-in) */
   checkIn?: { pos: LatLon; accuracy: number };
 }
@@ -178,7 +180,7 @@ export interface PubEdit {
   id: string;
   kind: 'neu' | 'aenderung' | 'geschlossen';
   pub?: Pub;
-  proposal: Partial<Pub> & { photoUrl?: string };
+  proposal: Partial<Pub> & { photoUrl?: string; addressVerified?: boolean };
   username: string;
   at: string;
   status: 'offen' | 'angenommen' | 'abgelehnt';

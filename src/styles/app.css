@@ -1567,3 +1567,54 @@ button.pub-stat { cursor: pointer; }
   content-visibility: auto;
   contain-intrinsic-size: auto 64px;
 }
+
+/* Adresssuche beim Eintragen einer Kneipe */
+.suggest {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: var(--stroke-hairline) solid var(--border-subtle);
+  overflow: hidden;
+}
+.suggest li + li { border-top: var(--stroke-hairline) solid var(--border-subtle); }
+.suggest button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.suggest .grow { display: flex; flex-direction: column; min-width: 0; }
+.suggest .title { font-weight: 600; }
+.suggest .sub { font-size: 14px; line-height: 19px; color: var(--text-muted); }
+.addr-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: var(--space-2);
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--text-muted);
+}
+.addr-state svg { flex: none; margin-top: 1px; }
+.addr-state.ok { color: var(--success, #1F8A4C); }
+.addr-state.warn { color: var(--warning-text, var(--text-accent)); }
+.link-btn {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--text-accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

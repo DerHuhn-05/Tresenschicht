@@ -287,12 +287,16 @@ export class SupabaseApi implements Api {
       photoPath = `${this.uid()}/pub-${Date.now()}.jpg`;
       must(await this.sb.storage.from('photos').upload(photoPath, photo, { contentType: 'image/jpeg' }));
     }
-    const r = must(
-      await this.sb.rpc('propose_pub', {
-        p_name: p.name, p_type: p.type, p_lat: p.lat, p_lon: p.lon, p_address: p.address, p_city: p.city, p_photo_path: photoPath,
-        p_checkin: !!checkIn, p_pos_lat: checkIn?.pos.lat ?? null, p_pos_lon: checkIn?.pos.lon ?? null, p_accuracy: checkIn?.accuracy ?? null,
-      })
-    ) as Row;
+    const args = {
+      p_name: p.name, p_type: p.type, p_lat: p.lat, p_lon: p.lon, p_address: p.address, p_city: p.city, p_photo_path: photoPath,
+      p_checkin: !!checkIn, p_pos_lat: checkIn?.pos.lat ?? null, p_pos_lon: checkIn?.pos.lon ?? null, p_accuracy: checkIn?.accuracy ?? null,
+    };
+    let res = await this.sb.rpc('propose_pub', { ...args, p_address_verified: p.addressVerified ?? null });
+    // Server noch ohne address-verify.sql: ohne den neuen Parameter noch einmal
+    if (res.error && /p_address_verified|Could not find the function|PGRST202/i.test(`${res.error.message} ${(res.error as { code?: string }).code ?? ''}`)) {
+      res = await this.sb.rpc('propose_pub', args);
+    }
+    const r = must(res) as Row;
     const edit = (await this.sb.from('pub_edits').select('id').eq('pub_id', r.pubId).eq('user_id', this.uid()).maybeSingle()).data as Row | null;
     if (edit) this.mailReview(edit.id);
     const ci = r.checkin as Row | null;

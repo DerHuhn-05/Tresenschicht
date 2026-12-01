@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, type CheckIn, type FriendAtPub, type Pub, type PubCategory, type PubFeature, type PubType, type ReportItem } from '../api';
 import { Icon, type IconName } from '../components/Icon';
 import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet, Spinner } from '../components/ui';
 import { formatDate, formatDistance, plural, PUB_TYPE_LABEL, relativeTime } from '../lib/format';
 import { distanceM, type LatLon } from '../lib/geo';
 import { GPS_ALLOWANCE_M, MAX_ACCURACY_M, RADIUS_M, REFUSAL_TEXT } from '../lib/rules';
-import { PubMap } from '../map/LazyMap';
+import { PubMap, type PubMapHandle } from '../map/LazyMap';
+import { metersBetween, placeLabel, reverseAddress, sameAddress, searchAddress, streetLine, type Place } from '../lib/geocode';
 import markerLight from '../assets/pub-marker.svg';
 import { useApp } from '../state/app';
 import { t } from '../lib/i18n';
@@ -387,6 +388,87 @@ export function AddPub({ pos }: { pos?: LatLon }) {
   const [similar, setSimilar] = useState<Pub[] | null>(null);
   const [sending, setSending] = useState(false);
 
+  // Adresse mit OpenStreetMap abgleichen: Vorschläge beim Tippen, Adresse am Pin, Prüfstatus
+  const mapRef = useRef<PubMapHandle>(null);
+  const [suggest, setSuggest] = useState<Place[]>([]);
+  const [open, setOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [verified, setVerified] = useState<Place | null>(null);
+  const [atPin, setAtPin] = useState<Place | null>(null);
+  const [geoDown, setGeoDown] = useState(false);
+  const typed = useRef(false);
+
+  useEffect(() => {
+    if (!typed.current) return;
+    const q = address.trim();
+    if (q.length < 3) {
+      setSuggest([]);
+      setVerified(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    setChecking(true);
+    const timer = setTimeout(async () => {
+      try {
+        const near = where ?? app.location.pos;
+        let list = await searchAddress(q, near, ctrl.signal);
+        // nichts Passendes: mit Stadt noch einmal genauer
+        if (city.trim() && !list.some((p) => sameAddress(address, city, p))) {
+          const withCity = await searchAddress(`${q}, ${city.trim()}`, near, ctrl.signal);
+          if (withCity.length) list = withCity;
+        }
+        setSuggest(list);
+        setVerified(list.find((p) => sameAddress(address, city, p)) ?? null);
+        setGeoDown(false);
+      } catch {
+        if (!ctrl.signal.aborted) setGeoDown(true);
+      } finally {
+        if (!ctrl.signal.aborted) setChecking(false);
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address, city]);
+
+  // Was liegt laut OpenStreetMap am Pin? (nach dem Verschieben der Karte)
+  useEffect(() => {
+    if (!where) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      reverseAddress(where, ctrl.signal)
+        .then((p) => {
+          setAtPin(p);
+          setGeoDown(false);
+        })
+        .catch(() => !ctrl.signal.aborted && setGeoDown(true));
+    }, 700);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [where?.lat, where?.lon]);
+
+  /** Vorschlag oder Adresse am Pin übernehmen: Feld, Stadt und (bei Vorschlag) Pin setzen */
+  function pick(p: Place, movePin = true) {
+    typed.current = false;
+    setAddress(streetLine(p));
+    if (p.city) setCity(p.city);
+    setVerified(p);
+    setSuggest([]);
+    setOpen(false);
+    if (movePin) {
+      setWhere({ lat: p.lat, lon: p.lon });
+      mapRef.current?.flyTo({ lat: p.lat, lon: p.lon }, 18);
+    }
+  }
+
+  const pinDist = verified && where ? metersBetween(verified, where) : null;
+  const pinMatches = !!(atPin && address.trim() && sameAddress(address, city, atPin));
+  const addressOk = (!!verified && pinDist !== null && pinDist <= 80) || pinMatches;
+
   // Vor Ort? Dann zählt das Eintragen gleich als Check-in (gleiche Regeln wie beim normalen Check-in)
   const { pos: me, accuracy } = app.location;
   const onSite = !!(me && where && accuracy != null && accuracy <= MAX_ACCURACY_M && distanceM(me, where) <= RADIUS_M + Math.min(accuracy, GPS_ALLOWANCE_M));
@@ -405,7 +487,7 @@ export function AddPub({ pos }: { pos?: LatLon }) {
     setSending(true);
     try {
       const r = await api.proposePub({
-        name: name.trim(), type, lat: where.lat, lon: where.lon, address: address.trim(), city: city.trim(), photo: photo?.blob,
+        name: name.trim(), type, lat: where.lat, lon: where.lon, address: address.trim(), city: city.trim(), photo: photo?.blob, addressVerified: addressOk,
         checkIn: checkInNow && me ? { pos: me, accuracy: accuracy! } : undefined,
       });
       if (r?.ok) {
@@ -473,17 +555,89 @@ export function AddPub({ pos }: { pos?: LatLon }) {
           <p className="field-hint">{t('Clubs kommen erst in einer späteren Version.')}</p>
         </div>
         <div className="field">
+          <label className="field-label" htmlFor="addr">{t('Adresse')}</label>
+          <div className="input-icon">
+            <Icon name="search" />
+            <input
+              id="addr"
+              className="input"
+              role="combobox"
+              aria-expanded={open && suggest.length > 0}
+              aria-controls="addr-list"
+              aria-autocomplete="list"
+              aria-describedby="addr-state"
+              placeholder={t('Straße und Hausnummer suchen')}
+              value={address}
+              onChange={(e) => {
+                typed.current = true;
+                setAddress(e.target.value);
+                setOpen(true);
+              }}
+              onFocus={() => setOpen(true)}
+              onBlur={() => setTimeout(() => setOpen(false), 150)}
+              maxLength={120}
+              autoComplete="off"
+              enterKeyHint="search"
+            />
+          </div>
+          {open && suggest.length > 0 && (
+            <ul id="addr-list" role="listbox" aria-label={t('Adressen aus OpenStreetMap')} className="suggest">
+              {suggest.map((p, i) => (
+                <li key={i} role="option" aria-selected={false}>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}>
+                    <Icon name="pin" size={20} />
+                    <span className="grow">
+                      <span className="title">{streetLine(p)}</span>
+                      <span className="sub">
+                        {[p.postcode, p.city].filter(Boolean).join(' ')}
+                        {where ? ` · ${formatDistance(distanceM(where, p))}` : ''}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div id="addr-state" aria-live="polite">
+            {address.trim().length >= 3 && (
+              addressOk ? (
+                <p className="addr-state ok"><Icon name="success" size={16} />{t('Adresse in OpenStreetMap gefunden.')}</p>
+              ) : verified && pinDist !== null ? (
+                <p className="addr-state warn">
+                  <Icon name="warning" size={16} />
+                  <span>
+                    {t('Adresse gefunden, aber der Pin liegt {n} m daneben.', { n: pinDist })}{' '}
+                    <button type="button" className="link-btn" onClick={() => pick(verified)}>{t('Pin zur Adresse setzen')}</button>
+                  </span>
+                </p>
+              ) : checking ? (
+                <p className="addr-state">{t('Adresse wird geprüft …')}</p>
+              ) : geoDown ? (
+                <p className="addr-state"><Icon name="info" size={16} />{t('Die Adressprüfung ist gerade nicht erreichbar. Du kannst trotzdem eintragen.')}</p>
+              ) : (
+                <p className="addr-state warn"><Icon name="warning" size={16} />{t('Diese Adresse finden wir in OpenStreetMap nicht. Wähl einen Vorschlag oder prüf die Schreibweise.')}</p>
+              )
+            )}
+            {atPin && !pinMatches && !(verified && addressOk) && (
+              <p className="addr-state">
+                <Icon name="pin" size={16} />
+                <span>
+                  {t('Am Pin laut OpenStreetMap: {addr}', { addr: placeLabel(atPin) })}{' '}
+                  <button type="button" className="link-btn" onClick={() => pick(atPin, false)}>{t('Übernehmen')}</button>
+                </span>
+              </p>
+            )}
+          </div>
+        </div>
+        <Field label={t('Stadt')}>{(id) => <input id={id} className="input" value={city} onChange={(e) => { typed.current = true; setCity(e.target.value); }} required maxLength={60} autoComplete="address-level2" />}</Field>
+        <div className="field">
           <span className="field-label">{t('Standort')}</span>
-          <p className="t-secondary muted" style={{ marginBottom: 8 }}>{t('Schieb die Karte, bis der Pin auf dem Eingang liegt.')}</p>
-          <div style={{ height: 200, position: 'relative', borderRadius: 8, overflow: 'hidden', border: '2px solid var(--border)' }}>
-            <PubMap pubs={[]} initialCenter={where ?? app.location.pos} initialZoom={17} userPos={app.location.pos} onMove={(_, c) => setWhere(c)} label={t('Standort der neuen Kneipe wählen')} />
+          <p className="t-secondary muted" style={{ marginBottom: 8 }}>{t('Wähl oben eine Adresse oder schieb die Karte, bis der Pin auf dem Eingang liegt.')}</p>
+          <div style={{ height: 220, position: 'relative', borderRadius: 8, overflow: 'hidden', border: '2px solid var(--border)' }}>
+            <PubMap ref={mapRef} pubs={[]} initialCenter={where ?? app.location.pos} initialZoom={17} userPos={app.location.pos} onMove={(_, c) => setWhere(c)} label={t('Standort der neuen Kneipe wählen')} />
             <img src={markerLight} alt="" width={40} height={48} style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -100%)', pointerEvents: 'none' }} />
           </div>
         </div>
-        <Field label={t('Adresse')} hint={t('Straße und Hausnummer')}>
-          {(id, d) => <input id={id} aria-describedby={d} className="input" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={120} autoComplete="street-address" />}
-        </Field>
-        <Field label={t('Stadt')}>{(id) => <input id={id} className="input" value={city} onChange={(e) => setCity(e.target.value)} required maxLength={60} autoComplete="address-level2" />}</Field>
         <div className="field">
           <span className="field-label">{t('Foto von außen (optional)')}</span>
           <PhotoPicker value={photo?.url} onChange={(blob, url) => setPhoto(blob && url ? { blob, url } : null)} />
@@ -557,6 +711,12 @@ export function ReviewQueue() {
             <p className="t-caption muted">{kindLabel[e.kind]} · {t('von @{name}', { name: e.username })} · {relativeTime(e.at)}</p>
             <h2 className="t-h3" style={{ marginTop: 4 }}>{e.kind === 'neu' ? e.proposal.name : e.pub?.name}</h2>
             {e.kind === 'neu' && <p className="t-secondary muted">{PUB_TYPE_LABEL[e.proposal.type ?? 'kneipe']} · {[e.proposal.address, e.proposal.city].filter(Boolean).join(', ')}</p>}
+            {e.kind === 'neu' && e.proposal.addressVerified !== undefined && (
+              <p className={`addr-state ${e.proposal.addressVerified ? 'ok' : 'warn'}`}>
+                <Icon name={e.proposal.addressVerified ? 'success' : 'warning'} size={16} />
+                {e.proposal.addressVerified ? t('Adresse in OpenStreetMap gefunden') : t('Adresse nicht bestätigt, bitte genau prüfen')}
+              </p>
+            )}
             {e.kind === 'aenderung' && (
               <p className="t-secondary">
                 {e.proposal.name && <>{t('Name')}: {e.pub?.name} → <strong>{e.proposal.name}</strong><br /></>}

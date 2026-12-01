@@ -531,9 +531,14 @@ export class SupabaseApi implements Api {
 
   async friendsAtPub(pubId: string): Promise<FriendAtPub[]> {
     // RLS: Check-ins sieht man nur von sich und von Freunden
-    const rows = must(await this.sb.from('checkins').select('user_id, created_at').eq('pub_id', pubId).neq('user_id', this.uid())) as Row[];
+    // beide Abfragen sind unabhängig: gleichzeitig losschicken
+    const [res, list] = await Promise.all([
+      this.sb.from('checkins').select('user_id, created_at').eq('pub_id', pubId).neq('user_id', this.uid()),
+      this.friends(),
+    ]);
+    const rows = must(res) as Row[];
     if (!rows.length) return [];
-    const friends = new Map((await this.friends()).map((f) => [f.id, f]));
+    const friends = new Map(list.map((f) => [f.id, f]));
     return groupFriends(rows.map((r) => ({ userId: r.user_id, at: r.created_at })), friends);
   }
 

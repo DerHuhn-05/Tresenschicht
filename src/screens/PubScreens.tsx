@@ -9,6 +9,7 @@ import { PubMap } from '../map/LazyMap';
 import markerLight from '../assets/pub-marker.svg';
 import { useApp } from '../state/app';
 import { t } from '../lib/i18n';
+import { SkeletonPub } from '../components/Skeleton';
 
 export const typeIcon = (ty: PubType): IconName => (ty === 'bar' ? 'bar' : ty === 'biergarten' ? 'biergarten' : 'pub');
 
@@ -51,7 +52,7 @@ export function PubDetail({ id }: { id: string }) {
     api.bookmarks().then((b) => setSaved(b.some((p) => p.id === id))).catch(() => {});
   }, [id, app.version]);
 
-  if (pub === undefined) return <Page onBack={app.pop} title={t('Kneipe')}><Spinner /></Page>;
+  if (pub === undefined) return <Page onBack={app.pop} title={t('Kneipe')}><SkeletonPub /></Page>;
   if (pub === null) return <Page onBack={app.pop} title={t('Kneipe')}><p>{t('Diese Kneipe gibt es nicht mehr.')}</p></Page>;
 
   const dist = app.location.pos ? distanceM(app.location.pos, pub) : null;
@@ -537,7 +538,7 @@ export function ReviewQueue() {
               <h3 className="t-body-strong" style={{ marginTop: 4 }}>{t('@{name} im {pub}', { name: r.author, pub: r.pubName })}</h3>
               {(r.drink || r.bartender) && <p className="t-secondary muted">{[r.drink && t(r.drink), r.bartender && `${t('Barkeeper')}: ${r.bartender}`].filter(Boolean).join(' · ')}</p>}
               {r.note && <p style={{ marginTop: 4 }}>{r.note}</p>}
-              {r.photoUrl && <img className="feed-photo" src={r.photoUrl} alt={t('Gemeldetes Foto von {name}', { name: r.author })} />}
+              {r.photoUrl && <img className="feed-photo" src={r.photoUrl} alt={t('Gemeldetes Foto von {name}', { name: r.author })} loading="lazy" decoding="async" />}
               {!r.note && !r.photoUrl && !r.drink && !r.bartender && <p className="muted t-secondary">{t('Der Beitrag hat keinen Text und kein Foto mehr.')}</p>}
               <div className="row-gap" style={{ marginTop: 12 }}>
                 <button className="btn btn-danger" onClick={async () => { await api.resolveReport(r, true); app.notify(t('Text und Foto entfernt.'), 'success'); reload(); }}>{t('Inhalt entfernen')}</button>
@@ -562,7 +563,7 @@ export function ReviewQueue() {
                 {e.proposal.openingHours && <>{t('Öffnungszeiten')}: <strong>{e.proposal.openingHours}</strong></>}
               </p>
             )}
-            {e.proposal.photoUrl && <img className="feed-photo" src={e.proposal.photoUrl} alt={t('Foto von {name}', { name: e.proposal.name ?? '' })} />}
+            {e.proposal.photoUrl && <img className="feed-photo" src={e.proposal.photoUrl} alt={t('Foto von {name}', { name: e.proposal.name ?? '' })} loading="lazy" decoding="async" />}
             <div className="row-gap" style={{ marginTop: 12 }}>
               <button className="btn btn-primary" onClick={async () => { await api.review(e.id, true); app.bump(); reload(); }}>{t('Annehmen')}</button>
               <button className="btn btn-secondary" onClick={async () => { await api.review(e.id, false); reload(); }}>{t('Ablehnen')}</button>

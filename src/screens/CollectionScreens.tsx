@@ -8,6 +8,8 @@ import { PubMap, type PubMapHandle } from '../map/LazyMap';
 import { useApp } from '../state/app';
 import { typeIcon } from './PubScreens';
 import { t } from '../lib/i18n';
+import { useIncremental } from '../components/LongList';
+import { SkeletonFeed, SkeletonRows, SkeletonStats } from '../components/Skeleton';
 
 /** Getränke mit Icon aus dem Set; alkoholfrei gleichwertig in der Auswahl. */
 export const DRINKS: { label: string; icon: IconName }[] = [
@@ -29,6 +31,7 @@ export function CollectionView({ entries, userId, own }: { entries: CollectionEn
   const mapRef = useRef<PubMapHandle>(null);
   const pubs = useMemo(() => entries.map((e) => e.pub), [entries]);
   const ids = useMemo(() => new Set(pubs.map((p) => p.id)), [pubs]);
+  const { visible, more } = useIncremental(entries);
   useEffect(() => {
     if (view === 'map') setTimeout(() => mapRef.current?.fit(pubs), 50);
   }, [view, pubs]);
@@ -44,8 +47,9 @@ export function CollectionView({ entries, userId, own }: { entries: CollectionEn
           <PubMap ref={mapRef} pubs={pubs} collected={ids} initialCenter={pubs[0]} initialZoom={12} onSelect={(p) => p && app.push({ kind: 'visits', pubId: p.id, userId })} label={t('Karte der gesammelten Kneipen')} />
         </div>
       ) : (
-        <ul className="list">
-          {entries.map((e) => (
+        <>
+        <ul className="list long">
+          {visible.map((e) => (
             <li key={e.pub.id}>
               <button className="list-row" onClick={() => app.push(own ? { kind: 'pub', id: e.pub.id } : { kind: 'visits', pubId: e.pub.id, userId })}>
                 <Icon name={typeIcon(e.pub.type)} />
@@ -60,6 +64,8 @@ export function CollectionView({ entries, userId, own }: { entries: CollectionEn
             </li>
           ))}
         </ul>
+        {more}
+        </>
       )}
     </>
   );
@@ -85,10 +91,10 @@ export function CollectionScreen() {
         <button role="tab" aria-selected={tab === 'saved'} onClick={() => setTab('saved')}>{t('Merkliste')}{saved?.length ? ` (${saved.length})` : ''}</button>
       </div>
       {tab === 'saved' ? (
-        !saved ? <Spinner /> : saved.length === 0 ? (
+        !saved ? <SkeletonRows /> : saved.length === 0 ? (
           <Empty icon="bookmark" title={t('Merkliste ist leer')} text={t('Tippe bei einer Kneipe auf „Will ich hin“, dann steht sie hier.')} action={<button className="btn btn-secondary" onClick={() => app.push({ kind: 'search' })}>{t('Kneipe suchen')}</button>} />
         ) : (
-          <ul className="list">
+          <ul className="list long">
             {saved.map((p) => (
               <li key={p.id}>
                 <button className="list-row" onClick={() => app.push({ kind: 'pub', id: p.id })}>
@@ -103,7 +109,7 @@ export function CollectionScreen() {
             ))}
           </ul>
         )
-      ) : !entries ? <Spinner /> : entries.length === 0 ? (
+      ) : !entries ? <><SkeletonStats /><div style={{ marginTop: 24 }}><SkeletonRows n={5} /></div></> : entries.length === 0 ? (
         <Empty
           icon="collection"
           title={t('Noch keine Kneipe gesammelt')}
@@ -130,7 +136,7 @@ export function VisitsScreen({ pubId, userId }: { pubId: string; userId?: string
   const own = !userId || userId === app.user?.id;
   return (
     <Page onBack={app.pop} title={list?.[0]?.pub.name ?? t('Check-ins')} subtle>
-      {!list ? <Spinner /> : (
+      {!list ? <SkeletonFeed n={2} /> : (
         <>
           <h1 className="t-h2" style={{ marginBottom: 16 }}>{plural(list.length, 'Check-in', 'Check-ins')}</h1>
           {list.map((c) => <VisitCard key={c.id} c={c} own={own} />)}
@@ -173,7 +179,7 @@ export function VisitCard({ c, own, by }: { c: CheckIn; own: boolean; by?: strin
         </div>
       )}
       {d?.note && <p style={{ marginTop: 8 }}>{d.note}</p>}
-      {d?.photoUrl && <img className="feed-photo" src={d.photoUrl} alt={d.photoAlt || (by ? t('Foto von {name} in {pub}', { name: by, pub: c.pub.name }) : t('Dein Foto in {pub}', { pub: c.pub.name }))} loading="lazy" />}
+      {d?.photoUrl && <img className="feed-photo" src={d.photoUrl} alt={d.photoAlt || (by ? t('Foto von {name} in {pub}', { name: by, pub: c.pub.name }) : t('Dein Foto in {pub}', { pub: c.pub.name }))} loading="lazy" decoding="async" />}
       {report && (
         <Confirm
           title={t('Beitrag melden?')}

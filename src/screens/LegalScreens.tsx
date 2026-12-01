@@ -108,6 +108,8 @@ export function Datenschutz({ onBack }: { onBack: () => void }) {
             ['Freundschaften, Anfragen, Sperren', 'Sichtbarkeit deiner Daten für Freunde, Schutz vor Belästigung', 'Nutzungsvertrag', 'bis zur Auflösung oder Aufhebung'],
             ['Technische Daten (IP-Adresse, Zeitpunkt der Anfrage)', 'Sicherheit und Fehlersuche', 'berechtigtes Interesse (Art. 6 Abs. 1 f DSGVO)', '30 Tage'],
             ['Meldungen von Inhalten', 'Schutz vor Missbrauch', 'berechtigtes Interesse', 'bis die Meldung geklärt ist, höchstens 12 Monate'],
+            ['Mitteilungen und Push-Anmeldung deines Geräts', 'Mitteilungen in der App und auf dem Sperrbildschirm', 'Einwilligung', 'bis du Push ausschaltest oder dein Konto löschst; Mitteilungen bis zur Löschung deines Kontos'],
+            ['Ladezeiten der App (anonym: Dauer von Seitenaufbau und Serveranfragen, iOS-Version, Bildschirmbreite, Verbindungsart), ohne Bezug zu deinem Konto', 'App schneller und stabiler machen', 'berechtigtes Interesse', '12 Monate'],
           ]}
         />
         <p>Wir verkaufen deine Daten nicht und nutzen sie nicht für Werbung. Wir erstellen keine Profile über dein Verhalten außerhalb der App.</p>
@@ -148,6 +150,7 @@ export function Datenschutz({ onBack }: { onBack: () => void }) {
             ['Supabase (Supabase Inc., USA)', 'Konten, Check-ins, Fotos speichern, E-Mails mit Code', 'alle Daten aus der Tabelle oben', 'Rechenzentrum in Frankfurt am Main (EU)'],
             ['OpenFreeMap (openfreemap.org)', 'Kartenbild anzeigen', 'IP-Adresse und angezeigter Kartenausschnitt', 'siehe openfreemap.org'],
             ['GitHub Pages (GitHub Inc., USA)', 'App-Dateien ausliefern', 'IP-Adresse', 'USA (EU-US Data Privacy Framework)'],
+            ['Push-Dienst deines Geräts (Apple, Google oder Mozilla)', 'Mitteilungen zustellen, nur wenn du Push eingeschaltet hast', 'Text der Mitteilung, Geräte-Kennung für Push', 'je nach Hersteller, u. a. USA (EU-US Data Privacy Framework)'],
           ]}
         />
         <p>Die Kartendaten stammen von OpenStreetMap („© OpenStreetMap contributors“). Eine Weitergabe an andere Stellen findet nicht statt, außer wenn ein Gesetz es verlangt.</p>

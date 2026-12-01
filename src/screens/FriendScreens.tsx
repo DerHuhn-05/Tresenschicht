@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
-import { api, type CheckIn, type CollectionEntry, type FeedItem, type FriendRequest, type PublicProfile } from '../api';
+import { useEffect, useRef, useState } from 'react';
+import { api, FEED_PAGE, type CheckIn, type CollectionEntry, type FeedItem, type FriendRequest, type PublicProfile } from '../api';
 import { BadgeGrid } from '../components/Badges';
 import { badgesOf } from '../lib/badges';
 import { Icon } from '../components/Icon';
-import { Avatar, Confirm, Empty, Page, Spinner } from '../components/ui';
+import { Avatar, Confirm, Empty, Page } from '../components/ui';
+import { Sentinel } from '../components/LongList';
+import { SkeletonFeed, SkeletonProfile, SkeletonRows, SkeletonStats } from '../components/Skeleton';
 import { relativeTime } from '../lib/format';
 import { useApp } from '../state/app';
 import { StatsPanel } from '../components/Stats';
@@ -19,11 +21,28 @@ export function FriendsScreen() {
   const [friends, setFriends] = useState<PublicProfile[] | null>(null);
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
   const [unread, setUnread] = useState(0);
+  const [feedEnd, setFeedEnd] = useState(false);
+  const loadingMore = useRef(false);
+  // Feed in Seiten: beim Runterscrollen die nächsten FEED_PAGE Einträge laden
+  function loadMore() {
+    if (!feed?.length || feedEnd || loadingMore.current) return;
+    loadingMore.current = true;
+    api.feed(feed[feed.length - 1].checkin.at)
+      .then((l) => {
+        setFeed((f) => [...(f ?? []), ...l.filter((x) => !f?.some((y) => y.checkin.id === x.checkin.id))]);
+        setFeedEnd(l.length < FEED_PAGE);
+      })
+      .catch(() => setFeedEnd(true))
+      .finally(() => (loadingMore.current = false));
+  }
 
   useEffect(() => {
     api.friendRequests().then(setRequests).catch(() => {});
     api.friends().then(setFriends).catch(() => setFriends([]));
-    api.feed().then(setFeed).catch(() => setFeed([]));
+    api.feed().then((l) => {
+      setFeed(l);
+      setFeedEnd(l.length < FEED_PAGE);
+    }).catch(() => setFeed([]));
     api.notifications().then((l) => setUnread(l.filter((n) => !n.read).length)).catch(() => {});
   }, [app.version]);
 
@@ -33,10 +52,18 @@ export function FriendsScreen() {
     return () => clearTimeout(timer);
   }, [q, app.version]);
 
+  // Oberfläche sofort aktualisieren, bei Fehler zurücknehmen
   async function respond(id: string, accept: boolean) {
-    await api.respondFriendRequest(id, accept);
+    const before = requests;
+    setRequests(requests.filter((r) => r.user.id !== id));
     app.notify(accept ? t('Ihr seid jetzt befreundet.') : t('Anfrage abgelehnt.'), 'success');
-    app.bump();
+    try {
+      await api.respondFriendRequest(id, accept);
+      app.bump();
+    } catch (e) {
+      setRequests(before);
+      app.notify((e as Error).message, 'error');
+    }
   }
 
   return (
@@ -104,7 +131,7 @@ export function FriendsScreen() {
 
           <div style={{ marginTop: 16 }}>
             {view === 'feed' ? (
-              !feed ? <Spinner /> : feed.length === 0 ? (
+              !feed ? <SkeletonFeed /> : feed.length === 0 ? (
                 <Empty icon="feed" title={t('Noch nichts los')} text={t('Hier siehst du, wo deine Freunde eingecheckt haben. Such oben nach ihrem Benutzernamen.')} />
               ) : (
                 feed.map((f) => (
@@ -115,12 +142,12 @@ export function FriendsScreen() {
                     </button>
                     <VisitCard c={f.checkin} own={false} by={f.user.username} />
                   </div>
-                ))
+                )).concat(<Sentinel key="more" onVisible={loadMore} active={!feedEnd} />)
               )
-            ) : !friends ? <Spinner /> : friends.length === 0 ? (
+            ) : !friends ? <SkeletonRows avatar /> : friends.length === 0 ? (
               <Empty icon="friends" title={t('Noch keine Freunde')} text={t('Such oben nach einem Benutzernamen und schick eine Anfrage.')} />
             ) : (
-              <ul className="list">
+              <ul className="list long">
                 {friends.map((u) => (
                   <li key={u.id}>
                     <button className="list-row" onClick={() => app.push({ kind: 'user', id: u.id })}>
@@ -161,10 +188,23 @@ export function UserProfile({ id }: { id: string }) {
     });
   }, [id, app.version]);
 
-  if (p === undefined) return <Page onBack={app.pop} title={t('Profil')}><Spinner /></Page>;
+  if (p === undefined) return <Page onBack={app.pop} title={t('Profil')}><SkeletonProfile /></Page>;
   if (p === null) return <Page onBack={app.pop} title={t('Profil')}><p>{t('Dieses Profil gibt es nicht mehr.')}</p></Page>;
 
   const friends = p.friendship === 'friends';
+  /** Oberfläche sofort aktualisieren, bei Fehler zurücknehmen */
+  async function act(next: PublicProfile['friendship'], call: () => Promise<void>, ok?: string) {
+    const prev = p!;
+    setP({ ...prev, friendship: next });
+    if (ok) app.notify(ok, 'success');
+    try {
+      await call();
+      app.bump();
+    } catch (e) {
+      setP(prev);
+      app.notify((e as Error).message, 'error');
+    }
+  }
   return (
     <Page onBack={app.pop} title={`@${p.username}`}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
@@ -178,7 +218,7 @@ export function UserProfile({ id }: { id: string }) {
       {p.friendship === 'blocked' && (
         <div className="stack" style={{ marginTop: 24 }}>
           <p className="muted">{t('Du hast @{name} gesperrt. Ihr findet euch nicht in der Suche und könnt euch keine Anfragen schicken.', { name: p.username })}</p>
-          <button className="btn btn-secondary btn-block" onClick={async () => { await api.unblockUser(p.id); app.notify(t('@{name} ist entsperrt.', { name: p.username }), 'success'); app.bump(); }}>
+          <button className="btn btn-secondary btn-block" onClick={() => act('none', () => api.unblockUser(p.id), t('@{name} ist entsperrt.', { name: p.username }))}>
             {t('Entsperren')}
           </button>
         </div>
@@ -188,7 +228,7 @@ export function UserProfile({ id }: { id: string }) {
         <div className="stack" style={{ marginTop: 24 }}>
           <div className="row-gap muted"><Icon name="lock" size={20} /><span>{t('Dieses Profil ist privat. Sammlung und Fotos sehen nur Freunde.')}</span></div>
           {p.friendship === 'none' && (
-            <button className="btn btn-primary btn-block" onClick={async () => { await api.sendFriendRequest(p.id); app.notify(t('Anfrage gesendet.'), 'success'); app.bump(); }}>
+            <button className="btn btn-primary btn-block" onClick={() => act('requested_by_me', () => api.sendFriendRequest(p.id), t('Anfrage gesendet.'))}>
               <Icon name="friend-add" />
               {t('Freundschaft anfragen')}
             </button>
@@ -196,8 +236,8 @@ export function UserProfile({ id }: { id: string }) {
           {p.friendship === 'requested_by_me' && <p className="muted">{t('Anfrage gesendet. Sobald @{name} annimmt, seht ihr gegenseitig eure Kneipen.', { name: p.username })}</p>}
           {p.friendship === 'requested_by_them' && (
             <div className="row-gap">
-              <button className="btn btn-primary" onClick={async () => { await api.respondFriendRequest(p.id, true); app.notify(t('Ihr seid jetzt befreundet.'), 'success'); app.bump(); }}>{t('Annehmen')}</button>
-              <button className="btn btn-secondary" onClick={async () => { await api.respondFriendRequest(p.id, false); app.bump(); }}>{t('Ablehnen')}</button>
+              <button className="btn btn-primary" onClick={() => act('friends', () => api.respondFriendRequest(p.id, true), t('Ihr seid jetzt befreundet.'))}>{t('Annehmen')}</button>
+              <button className="btn btn-secondary" onClick={() => act('none', () => api.respondFriendRequest(p.id, false))}>{t('Ablehnen')}</button>
             </div>
           )}
         </div>
@@ -205,7 +245,7 @@ export function UserProfile({ id }: { id: string }) {
 
       {friends && (
         <>
-          {!entries ? <Spinner /> : (
+          {!entries ? <div style={{ marginTop: 24 }}><SkeletonStats /></div> : (
             <>
               <div style={{ margin: '24px 0' }}><StatsPanel entries={entries} /></div>
               {entries.length === 0 ? <p className="muted">{t('@{name} hat noch keine Kneipe gesammelt.', { name: p.username })}</p> : <CollectionView entries={entries} userId={p.id} own={false} />}
@@ -234,9 +274,7 @@ export function UserProfile({ id }: { id: string }) {
           onCancel={() => setBlock(false)}
           onConfirm={async () => {
             setBlock(false);
-            await api.blockUser(p.id);
-            app.notify(t('@{name} ist gesperrt.', { name: p.username }), 'success');
-            app.bump();
+            await act('blocked', () => api.blockUser(p.id), t('@{name} ist gesperrt.', { name: p.username }));
           }}
         />
       )}
@@ -249,8 +287,7 @@ export function UserProfile({ id }: { id: string }) {
           onCancel={() => setRemove(false)}
           onConfirm={async () => {
             setRemove(false);
-            await api.removeFriend(p.id);
-            app.bump();
+            await act('none', () => api.removeFriend(p.id));
           }}
         />
       )}

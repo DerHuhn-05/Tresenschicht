@@ -5,7 +5,7 @@ import { load, save } from '../lib/storage';
 import { CELLS_PER_TILE, DETAIL_ZOOM, latToTileY, lonToTileX } from '../lib/tiles';
 import { DEMO_FRIENDS, DEMO_PUBS } from './demoData';
 import { groupFriends, searchFilter } from './search';
-import { NOTIFY_DEFAULTS } from './types';
+import { FEED_PAGE, NOTIFY_DEFAULTS } from './types';
 import type {
   Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, User,
 } from './types';
@@ -590,17 +590,19 @@ export class DemoApi implements Api {
 
   flushPush() {}
 
+  reportPerf() {}
+
   async friendsAtPub(pubId: string): Promise<FriendAtPub[]> {
     const friends = new Map((await this.friends()).map((f) => [f.id, f]));
     return this.wait(groupFriends(this.db.checkins.filter((c) => c.pubId === pubId && friends.has(c.userId)), friends));
   }
 
-  async feed(): Promise<FeedItem[]> {
+  async feed(before?: string): Promise<FeedItem[]> {
     const friendIds = new Set((await this.friends()).map((f) => f.id));
     return this.db.checkins
-      .filter((c) => friendIds.has(c.userId))
+      .filter((c) => friendIds.has(c.userId) && (!before || c.at < before))
       .sort((a, b) => b.at.localeCompare(a.at))
-      .slice(0, 50)
+      .slice(0, FEED_PAGE)
       .map((c) => {
         const u = this.db.users.find((x) => x.id === c.userId)!;
         return { checkin: this.toCheckIn(c), user: { id: u.id, username: u.username, avatarUrl: u.avatarUrl } };

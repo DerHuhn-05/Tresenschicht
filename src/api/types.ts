@@ -145,6 +145,8 @@ export type NotifyPrefKey = 'friend_request' | 'friend_accepted' | 'pub_approved
 export type NotifyPrefs = Record<NotifyPrefKey, boolean>;
 export const NOTIFY_DEFAULTS: NotifyPrefs = { friend_request: true, friend_accepted: true, pub_approved: true, friend_checkin: true, weekend: true, review: true };
 
+export const FEED_PAGE = 30;
+
 export interface FriendAtPub {
   user: PublicProfile;
   visits: number;
@@ -299,10 +301,13 @@ export interface Api {
   removePushSubscription(endpoint: string): Promise<void>;
   /** anstehende Push-Mitteilungen verschicken lassen (läuft im Hintergrund) */
   flushPush(): void;
+  /** Ladezeiten dieser Sitzung anonym speichern (lib/perf.ts) */
+  reportPerf(data: unknown): void;
   friends(): Promise<PublicProfile[]>;
   /** Freunde, die schon in dieser Kneipe eingecheckt haben (meiste Check-ins zuerst) */
   friendsAtPub(pubId: string): Promise<FriendAtPub[]>;
-  feed(): Promise<FeedItem[]>;
+  /** Check-ins von Freunden, neueste zuerst, FEED_PAGE je Seite; `before` = Zeitpunkt des letzten geladenen Eintrags */
+  feed(before?: string): Promise<FeedItem[]>;
   reportContent(checkinId: string, reason: string): Promise<void>;
   blockUser(userId: string): Promise<void>;
   unblockUser(userId: string): Promise<void>;

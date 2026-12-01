@@ -5,10 +5,46 @@ import type {
 } from './types';
 import { t } from '../lib/i18n';
 import { groupFriends, searchFilter } from './search';
-import { NOTIFY_DEFAULTS } from './types';
+import { FEED_PAGE, NOTIFY_DEFAULTS } from './types';
+import { recordCall } from '../lib/perf';
 
 // Echtes Backend (supabase/schema.sql). Alle Regeln prüft der Server; die App zeigt nur an.
 type Row = Record<string, any>;
+
+/** Spalten einer Kneipe, die die App wirklich braucht (statt select('*')) */
+const PUB_COLS = 'id, name, type, lat, lon, address, city, country, status, source, opening_hours, features';
+
+/** Zeitlimit für Anfragen: in der Kneipe ist das Netz oft schlecht, ein hängender Kreisel hilft niemandem */
+const TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+/** fetch mit Zeitlimit und Messung der Antwortzeit (lib/perf.ts) */
+function timedFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const upload = /\/storage\/v1\/object\//.test(url) && (init.method ?? 'GET').toUpperCase() !== 'GET';
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, upload ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
+  const outer = init.signal;
+  if (outer) {
+    if (outer.aborted) ctrl.abort();
+    else outer.addEventListener('abort', () => ctrl.abort(), { once: true });
+  }
+  const start = performance.now();
+  return fetch(input, { ...init, signal: ctrl.signal }).then(
+    (r) => {
+      recordCall(url, performance.now() - start, r.ok ? 'ok' : 'error');
+      return r;
+    },
+    (e) => {
+      recordCall(url, performance.now() - start, timedOut ? 'timeout' : 'error');
+      throw timedOut ? new Error('Zeitüberschreitung') : e;
+    }
+  ).finally(() => clearTimeout(timer));
+}
 
 function toPub(r: Row): Pub {
   return {
@@ -34,7 +70,8 @@ function translate(msg: string): string {
   if (/only request this after|security purposes/i.test(msg)) return t('Bitte warte kurz, bevor du einen neuen Code anforderst.');
   if (/rate limit/i.test(msg)) return t('Gerade wurden zu viele E-Mails verschickt. Versuch es später noch einmal.');
   if (/should be different|same.*password/i.test(msg)) return t('Das neue Passwort muss sich vom alten unterscheiden.');
-  if (/Failed to fetch|NetworkError/i.test(msg)) return t('Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.');
+  if (/Zeitüberschreitung|timeout|AbortError/i.test(msg)) return t('Der Server antwortet gerade nicht. Prüf deine Verbindung und versuch es noch einmal.');
+  if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return t('Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.');
   return t(msg);
 }
 
@@ -47,7 +84,7 @@ export class SupabaseApi implements Api {
   private pendingAvatar: Blob | null = null;
 
   constructor(url: string, key: string) {
-    this.sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
+    this.sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: timedFetch } });
   }
 
   private uid(): string {
@@ -67,7 +104,7 @@ export class SupabaseApi implements Api {
   }
 
   private async loadProfile(id: string, email: string): Promise<User> {
-    const p = must(await this.sb.from('profiles').select('*').eq('id', id).single()) as Row;
+    const p = must(await this.sb.from('profiles').select('username, first_name, last_name, birth_date, city, avatar_path, is_admin').eq('id', id).single()) as Row;
     this.me = {
       id, email, username: p.username, firstName: p.first_name, lastName: p.last_name, birthDate: p.birth_date,
       city: p.city, avatarUrl: this.avatarUrl(p.avatar_path), isAdmin: p.is_admin,
@@ -229,7 +266,7 @@ export class SupabaseApi implements Api {
   }
 
   async bookmarks() {
-    const rows = must(await this.sb.from('bookmarks').select('created_at, pubs(*)').order('created_at', { ascending: false })) as Row[];
+    const rows = must(await this.sb.from('bookmarks').select(`created_at, pubs(${PUB_COLS})`).order('created_at', { ascending: false })) as Row[];
     return rows.map((r) => toPub(r.pubs));
   }
 
@@ -239,7 +276,7 @@ export class SupabaseApi implements Api {
   }
 
   async getPub(id: string) {
-    const r = must(await this.sb.from('pubs').select('*').eq('id', id).maybeSingle()) as Row | null;
+    const r = must(await this.sb.from('pubs').select(PUB_COLS).eq('id', id).maybeSingle()) as Row | null;
     return r ? toPub(r) : null;
   }
 
@@ -306,7 +343,7 @@ export class SupabaseApi implements Api {
 
   async reviewQueue(): Promise<PubEdit[]> {
     const rows = must(
-      await this.sb.from('pub_edits').select('*, pubs(*), profiles!pub_edits_user_id_fkey(username)').eq('status', 'offen').order('created_at')
+      await this.sb.from('pub_edits').select(`id, kind, vorschlag, status, created_at, pubs(${PUB_COLS}), profiles!pub_edits_user_id_fkey(username)`).eq('status', 'offen').order('created_at')
     ) as Row[];
     return rows.map((r) => ({
       id: r.id, kind: r.kind, pub: r.pubs ? toPub(r.pubs) : undefined, proposal: r.vorschlag,
@@ -322,7 +359,7 @@ export class SupabaseApi implements Api {
   // Check-in
   private async checkInsQuery(filter: (q: any) => any): Promise<CheckIn[]> {
     const rows = must(
-      await filter(this.sb.from('checkins').select('*, pubs(*), checkin_details(*, photos(path))').order('created_at', { ascending: false }).limit(200))
+      await filter(this.sb.from('checkins').select(`id, user_id, created_at, accuracy, pubs(${PUB_COLS}), checkin_details(note, bartender, drink, photo_alt, photos(path))`).order('created_at', { ascending: false }).limit(200))
     ) as Row[];
     await this.signedUrls(rows.map((r) => r.checkin_details?.photos?.path).filter(Boolean));
     return rows.map((r) => {
@@ -483,6 +520,11 @@ export class SupabaseApi implements Api {
     must(await this.sb.from('push_subscriptions').delete().eq('endpoint', endpoint));
   }
 
+  reportPerf(data: unknown) {
+    if (!this.me) return; // nur angemeldet erlaubt, gespeichert wird ohne Nutzer-ID
+    this.sb.from('perf_samples').insert({ data }).then(() => {}, () => {});
+  }
+
   flushPush() {
     this.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {});
   }
@@ -495,11 +537,14 @@ export class SupabaseApi implements Api {
     return groupFriends(rows.map((r) => ({ userId: r.user_id, at: r.created_at })), friends);
   }
 
-  async feed(): Promise<FeedItem[]> {
+  async feed(before?: string): Promise<FeedItem[]> {
     const friends = await this.friends();
     if (!friends.length) return [];
     const byId = new Map(friends.map((f) => [f.id, f]));
-    const list = await this.checkInsQuery((q) => q.in('user_id', [...byId.keys()]).limit(50));
+    const list = await this.checkInsQuery((q) => {
+      const x = q.in('user_id', [...byId.keys()]).limit(FEED_PAGE);
+      return before ? x.lt('created_at', before) : x;
+    });
     return list.map((c) => {
       const f = byId.get(c.userId)!;
       return { checkin: c, user: { id: f.id, username: f.username, avatarUrl: f.avatarUrl } };

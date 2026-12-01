@@ -1,12 +1,13 @@
 import maplibregl, { type GeoJSONSource, type LayerSpecification, type Map as MlMap, type MapGeoJSONFeature } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, memo, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import Supercluster from 'supercluster';
 import type { Bounds, CountryTotal, Pub, PubCell, PubTile } from '../api';
 import type { LatLon } from '../lib/geo';
 import { tokenColor, useTheme, type Theme } from '../lib/theme';
 import { COUNTRY_ZOOM, DETAIL_ZOOM, PIN_ZOOM, tilesFor } from '../lib/tiles';
 import { brandStyle, fallbackStyle } from './style';
+import { mark } from '../lib/perf';
 import { LOCALE, t } from '../lib/i18n';
 
 export interface PubMapHandle {
@@ -155,7 +156,7 @@ function pubFeature(p: Pub, done: boolean): GeoJSON.Feature<GeoJSON.Point> {
  * Karte mit MapLibre. Pins und Sammel-Marker sind Kartenebenen (WebGL), damit Verschieben und Zoomen flüssig
  * bleiben. Für VoiceOver gibt es die Listenansicht mit denselben Orten.
  */
-export const PubMap = forwardRef<PubMapHandle, Props>(function PubMap(
+export const PubMap = memo(forwardRef<PubMapHandle, Props>(function PubMap(
   { pubs, loadTile, loadCountries, dataVersion = 0, collected, selectedId, onSelect, userPos, initialCenter, initialZoom = 15, onMapClick, onMove, label = t('Karte der Kneipen') },
   ref
 ) {
@@ -422,6 +423,7 @@ export const PubMap = forwardRef<PubMapHandle, Props>(function PubMap(
     m.on('styleimagemissing', (e) => {
       if (e.id.startsWith('cl-') && !m.hasImage(e.id)) m.addImage(e.id, clusterImage(e.id), { pixelRatio: RATIO });
     });
+    m.once('load', () => mark('map'));
     m.on('style.load', () => {
       addLayers(m);
       push();
@@ -529,4 +531,13 @@ export const PubMap = forwardRef<PubMapHandle, Props>(function PubMap(
       <div className="map-attrib">© OpenStreetMap contributors{offline ? ` · ${t('Kartenbild offline')}` : ''}</div>
     </>
   );
-});
+}), sameMapProps);
+
+/** Gleiche Daten = kein Neuzeichnen. Funktionen (onSelect, onMove …) zählen nicht: die Karte liest stets die aktuellen. */
+function sameMapProps(a: Props, b: Props) {
+  for (const k of Object.keys({ ...a, ...b }) as (keyof Props)[]) {
+    if (typeof a[k] === 'function' && typeof b[k] === 'function') continue;
+    if (a[k] !== b[k]) return false;
+  }
+  return true;
+}

@@ -1544,3 +1544,26 @@ button.pub-stat { cursor: pointer; }
 /* Zahnrad im Profil */
 .settings-btn { width: 48px; height: 48px; border: var(--stroke-hairline) solid var(--border-subtle); background: var(--surface); }
 .settings .segmented button { min-height: 44px; }
+
+/* Skeleton-Platzhalter beim Laden: gedämpfte Flächen mit sanftem Schimmer */
+.sk {
+  display: block;
+  flex: none;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--border-subtle) 0%, var(--border-subtle) 35%, color-mix(in srgb, var(--border-subtle) 50%, var(--surface)) 50%, var(--border-subtle) 65%, var(--border-subtle) 100%);
+  background-size: 300% 100%;
+  animation: sk-shine 1.4s ease-in-out infinite;
+}
+@keyframes sk-shine {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+}
+
+/* Lange Listen: Zeilen außerhalb des Bildschirms zeichnet der Browser erst, wenn sie gebraucht werden */
+.list.long > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}

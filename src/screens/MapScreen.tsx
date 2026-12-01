@@ -3,6 +3,8 @@ import { api, type NearbyPub, type Pub } from '../api';
 import { DEMO_MULTI, DEMO_START } from '../api/demoData';
 import { Icon } from '../components/Icon';
 import { Notice, Sheet } from '../components/ui';
+import { SkeletonRows } from '../components/Skeleton';
+import { useIncremental } from '../components/LongList';
 import { PubMap, type PubMapHandle } from '../map/LazyMap';
 import { countdown, formatDistance, PUB_TYPE_LABEL } from '../lib/format';
 import { distanceM, zoomForRadius } from '../lib/geo';
@@ -43,6 +45,7 @@ export function MapScreen() {
   }, [now]);
 
   const sortedList = useMemo(() => (list ?? []).map((p) => ({ p, d: p.distance })), [list]);
+  const nearby = useIncremental(sortedList);
 
   // Standort-Knopf: ist noch kein Standort da, fliegt die Karte hin, sobald er ankommt
   const wantLocate = useRef(false);
@@ -103,11 +106,14 @@ export function MapScreen() {
           <h1 className="t-h1" style={{ marginBottom: 16 }}>
             {t('In der Nähe')}
           </h1>
-          {sortedList.length === 0 ? (
+          {list === null ? (
+            <SkeletonRows n={6} />
+          ) : sortedList.length === 0 ? (
             <p className="muted">{t('Hier sind noch keine Kneipen eingetragen.')}</p>
           ) : (
-            <ul className="list">
-              {sortedList.map(({ p, d }) => (
+            <>
+            <ul className="list long">
+              {nearby.visible.map(({ p, d }) => (
                 <li key={p.id}>
                   <button className="list-row" onClick={() => app.push({ kind: 'pub', id: p.id })}>
                     <Icon name={p.type === 'bar' ? 'bar' : p.type === 'biergarten' ? 'biergarten' : 'pub'} />
@@ -125,6 +131,8 @@ export function MapScreen() {
                 </li>
               ))}
             </ul>
+            {nearby.more}
+            </>
           )}
         </div>
       )}

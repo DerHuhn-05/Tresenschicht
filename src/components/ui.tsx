@@ -96,7 +96,7 @@ export function Field({
 
 export function Avatar({ url, name, size = 'md' }: { url?: string; name: string; size?: 'sm' | 'md' | 'lg' }) {
   const cls = `avatar${size === 'md' ? '' : ` ${size}`}`;
-  if (url) return <img className={cls} src={url} alt={t('Profilbild von {name}', { name })} />;
+  if (url) return <img className={cls} src={url} alt={t('Profilbild von {name}', { name })} loading="lazy" decoding="async" />;
   return (
     <span className={cls} role="img" aria-label={t('Profilbild von {name}', { name })}>
       <Icon name="profile" size={size === 'lg' ? 48 : 24} />

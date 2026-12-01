@@ -8,7 +8,7 @@ export const OPERATOR = {
   email: 'tresenschicht@gmx.net',
 };
 
-export const PRIVACY_DATE = '30. Oktober 2026';
+export const PRIVACY_DATE = '1. Dezember 2026';
 
 export const AUTHORITY = {
   name: 'Bayerisches Landesamt für Datenschutzaufsicht (BayLDA)',

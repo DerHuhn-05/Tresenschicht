@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type CheckIn, type CollectionEntry, type PublicProfile } from '../api';
 import { Icon, type IconName } from '../components/Icon';
-import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet, Spinner } from '../components/ui';
+import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet } from '../components/ui';
 import { remove } from '../lib/storage';
 import { isDemo, standalone, useApp, type Route } from '../state/app';
 import { BadgeGrid } from '../components/Badges';
@@ -12,6 +12,7 @@ import { USERNAME } from './AuthScreens';
 import { NotifyControls } from './NotificationScreens';
 import { VisitCard } from './CollectionScreens';
 import { LANG, plural, setLang, t, type Lang } from '../lib/i18n';
+import { SkeletonRows, SkeletonStats } from '../components/Skeleton';
 
 function Row({ icon, title, sub, onClick, danger }: { icon: IconName; title: string; sub?: string; onClick: () => void; danger?: boolean }) {
   return (
@@ -79,7 +80,7 @@ export function ProfileScreen() {
         </div>
       </div>
 
-      {!entries ? <Spinner /> : (
+      {!entries ? <div style={{ marginTop: 24 }}><SkeletonStats /></div> : (
         <section className="section" style={{ marginTop: 24 }}>
           <StatsPanel entries={entries} />
           {regular && regular.visits > 1 && (
@@ -512,7 +513,7 @@ export function BlockedUsers() {
   return (
     <Page onBack={app.pop} title={t('Gesperrte Nutzer')}>
       <p className="muted" style={{ marginBottom: 20 }}>{t('Gesperrte Nutzer finden dich nicht in der Suche und können dir keine Anfrage schicken. Sie erfahren nichts davon.')}</p>
-      {!list ? <Spinner /> : list.length === 0 ? (
+      {!list ? <SkeletonRows n={3} avatar /> : list.length === 0 ? (
         <p className="muted">{t('Du hast niemanden gesperrt.')}</p>
       ) : (
         <ul className="list">

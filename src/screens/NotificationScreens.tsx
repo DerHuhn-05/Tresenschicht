@@ -6,6 +6,7 @@ import { relativeTime } from '../lib/format';
 import { LANG, t } from '../lib/i18n';
 import { disablePush, enablePush, pushState, setBadge, type PushState } from '../lib/push';
 import { useApp, type Route } from '../state/app';
+import { SkeletonRows } from '../components/Skeleton';
 
 /** Titel und Text einer Mitteilung in der gewählten Sprache */
 export function noteText(n: AppNotification): { title: string; body: string; icon: IconName } {
@@ -47,7 +48,7 @@ export function NotificationsScreen() {
   useEffect(() => {
     api.notifications().then((l) => {
       setList(l);
-      // Öffnen der Liste gilt als gelesen
+      // Öffnen der Liste gilt als gelesen; der Punkt verschwindet erst beim nächsten Öffnen, die Zahl sofort
       if (l.some((n) => !n.read)) api.markNotificationsRead().then(() => app.bump()).catch(() => {});
       setBadge(0);
     }).catch(() => setList([]));
@@ -59,10 +60,10 @@ export function NotificationsScreen() {
         <Icon name="settings" />
       </button>
     }>
-      {!list ? <Spinner /> : list.length === 0 ? (
+      {!list ? <SkeletonRows n={5} /> : list.length === 0 ? (
         <Empty icon="bell" title={t('Noch keine Mitteilungen')} text={t('Hier erscheinen Freundschaftsanfragen, Neuigkeiten zu deinen Vorschlägen und, wenn du willst, Check-ins deiner Freunde.')} />
       ) : (
-        <ul className="list">
+        <ul className="list long">
           {list.map((n) => {
             const x = noteText(n);
             const r = noteRoute(n);

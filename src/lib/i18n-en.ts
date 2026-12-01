@@ -556,4 +556,5 @@ export const EN: Record<string, string> = {
   "Push-Mitteilungen": "Push notifications",
   "An: auch wenn die App geschlossen ist": "On: even when the app is closed",
   "Aus: nur in der Liste in der App": "Off: only in the list in the app",
+  "Der Server antwortet gerade nicht. Prüf deine Verbindung und versuch es noch einmal.": "The server isn't responding right now. Check your connection and try again.",
 };

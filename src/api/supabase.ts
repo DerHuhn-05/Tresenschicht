@@ -379,6 +379,15 @@ export class SupabaseApi implements Api {
     }));
   }
 
+  async myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen') {
+    const rows = must(await this.sb.from('pub_edits').select('vorschlag').eq('user_id', this.uid()).eq('pub_id', pubId).eq('kind', kind).eq('status', 'offen').order('created_at', { ascending: false }).limit(1)) as Row[];
+    return (rows[0]?.vorschlag as PubEdit['proposal'] | undefined) ?? null;
+  }
+
+  async purgeOldEdits() {
+    await this.sb.rpc('purge_old_edits');
+  }
+
   async adminCounts(): Promise<AdminCounts> {
     const count = async (q: PromiseLike<{ count: number | null; error: { message: string } | null }>) => {
       const r = await q;

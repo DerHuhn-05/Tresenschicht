@@ -241,6 +241,7 @@ export function PubDetail({ id }: { id: string }) {
           onCancel={() => setClosedAsk(false)}
           onConfirm={async () => {
             setClosedAsk(false);
+            if (await api.myOpenEdit(pub.id, 'geschlossen').catch(() => null)) return app.notify(t('Du hast diese Kneipe schon gemeldet. Wir prüfen es noch.'), 'info');
             await api.reportClosed(pub.id);
             app.notify(t('Danke. Wir prüfen die Meldung.'), 'success');
           }}
@@ -255,8 +256,19 @@ function EditPub({ pub, onClose }: { pub: Pub; onClose: () => void }) {
   const [name, setName] = useState(pub.name);
   const [hours, setHours] = useState(pub.openingHours ?? '');
   const changed = name.trim() !== pub.name || hours.trim() !== (pub.openingHours ?? '');
+  // schon ein offener Vorschlag von dir? Dann steht er im Formular und ein neuer ersetzt ihn
+  const [earlier, setEarlier] = useState(false);
+  useEffect(() => {
+    api.myOpenEdit(pub.id, 'aenderung').then((p) => {
+      if (!p) return;
+      setEarlier(true);
+      if (p.name) setName(p.name);
+      if (p.openingHours !== undefined) setHours(p.openingHours);
+    }).catch(() => {});
+  }, [pub.id]);
   return (
     <Page onBack={onClose} title={t('Änderung vorschlagen')}>
+      {earlier && <div style={{ marginBottom: 16 }}><Notice>{t('Du hast zu dieser Kneipe schon einen Vorschlag gemacht, der noch geprüft wird. Ein neuer ersetzt den alten.')}</Notice></div>}
       <form
         onSubmit={async (e) => {
           e.preventDefault();

@@ -47,6 +47,7 @@ export function AdminScreen() {
     if (!app.user?.isAdmin) return;
     load();
     loadCounts();
+    api.purgeOldEdits().catch(() => {}); // erledigte Vorschläge nach 90 Tagen löschen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, kind]);
 
@@ -155,6 +156,20 @@ export function AdminScreen() {
   );
 }
 
+/** Vorher → Nachher, mit durchgestrichenem alten Wert */
+function Change({ label, from, to }: { label: string; from?: string; to: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {from !== undefined && <del className="muted">{from || t('leer')}</del>}
+        {from !== undefined && <span aria-label={t('wird zu')}> → </span>}
+        <strong>{to || t('leer')}</strong>
+      </dd>
+    </div>
+  );
+}
+
 /** Eine Anfrage mit allen Angaben, Status und (wenn offen) Entscheidung */
 function EditCard({ e, busy, onDecide }: { e: PubEdit; busy: boolean; onDecide?: (accept: boolean) => void }) {
   const app = useApp();
@@ -192,9 +207,9 @@ function EditCard({ e, busy, onDecide }: { e: PubEdit; busy: boolean; onDecide?:
         )}
         {e.kind === 'aenderung' && (
           <>
-            {/* offen: alt → neu; erledigt: der alte Wert ist schon überschrieben, daher nur der Vorschlag */}
-            {p.name && <div><dt>{t('Name')}</dt><dd>{e.status === 'offen' && <>{e.pub?.name} → </>}<strong>{p.name}</strong></dd></div>}
-            {p.openingHours && <div><dt>{t('Öffnungszeiten')}</dt><dd>{e.status === 'offen' && <>{e.pub?.openingHours || '–'} → </>}<strong>{p.openingHours}</strong></dd></div>}
+            {/* alter Wert wird beim Einreichen gemerkt, so bleibt die Änderung auch nach der Entscheidung sichtbar */}
+            {p.name && <Change label={t('Name')} from={p.vorher?.name ?? (e.status === 'offen' ? e.pub?.name : undefined)} to={p.name} />}
+            {p.openingHours !== undefined && p.openingHours !== null && <Change label={t('Öffnungszeiten')} from={p.vorher?.openingHours ?? (e.status === 'offen' ? e.pub?.openingHours ?? '' : undefined)} to={p.openingHours} />}
           </>
         )}
         {e.kind === 'geschlossen' && e.pub && <div><dt>{t('Adresse')}</dt><dd>{[e.pub.address, e.pub.city].filter(Boolean).join(', ') || '–'}</dd></div>}

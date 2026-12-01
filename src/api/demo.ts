@@ -344,12 +344,18 @@ export class DemoApi implements Api {
   }
 
   async proposeEdit(pubId: string, patch: Partial<Pick<Pub, 'name' | 'openingHours'>>) {
-    this.db.edits.push({ id: uid(), kind: 'aenderung', pubId, userId: this.me().id, at: new Date().toISOString(), status: 'offen', proposal: patch });
+    const me = this.me().id;
+    // nur der neueste Vorschlag je Person und Kneipe zählt
+    this.db.edits = this.db.edits.filter((e) => !(e.userId === me && e.pubId === pubId && e.kind === 'aenderung' && e.status === 'offen'));
+    const cur = this.pub(pubId);
+    const vorher = { ...(patch.name !== undefined && { name: cur?.name }), ...(patch.openingHours !== undefined && { openingHours: cur?.openingHours ?? '' }) };
+    this.db.edits.push({ id: uid(), kind: 'aenderung', pubId, userId: me, at: new Date().toISOString(), status: 'offen', proposal: { ...patch, vorher } });
     this.commit();
     await this.wait(null);
   }
 
   async reportClosed(pubId: string) {
+    this.db.edits = this.db.edits.filter((e) => !(e.userId === this.me().id && e.pubId === pubId && e.kind === 'geschlossen' && e.status === 'offen'));
     this.db.edits.push({ id: uid(), kind: 'geschlossen', pubId, userId: this.me().id, at: new Date().toISOString(), status: 'offen', proposal: { status: 'geschlossen' } });
     this.commit();
     await this.wait(null);
@@ -380,6 +386,17 @@ export class DemoApi implements Api {
       username: this.db.users.find((u) => u.id === e.userId)?.username ?? 'unbekannt',
       reviewer: e.status !== 'offen' ? this.me().username : undefined,
     })));
+  }
+
+  async myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen') {
+    const me = this.me().id;
+    return this.wait(this.db.edits.find((e) => e.userId === me && e.pubId === pubId && e.kind === kind && e.status === 'offen')?.proposal ?? null);
+  }
+
+  async purgeOldEdits() {
+    const limit = Date.now() - 90 * 86_400_000;
+    this.db.edits = this.db.edits.filter((e) => e.status === 'offen' || new Date(e.at).getTime() > limit);
+    this.commit();
   }
 
   async adminCounts(): Promise<AdminCounts> {

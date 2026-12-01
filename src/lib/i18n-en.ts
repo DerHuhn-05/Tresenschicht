@@ -611,4 +611,8 @@ export const EN: Record<string, string> = {
   "@{name} hat dir das Profil geteilt. Schick eine Anfrage, dann seht ihr gegenseitig eure Kneipen.": "@{name} shared their profile with you. Send a request and you'll see each other's pubs.",
   "@{name} möchte dich auf Tresenschicht hinzufügen. Erstell ein Konto oder melde dich an, dann siehst du das Profil.": "@{name} wants to add you on Tresenschicht. Create an account or log in to see the profile.",
   "Dir wurde ein Profil geteilt. Erstell ein Konto oder melde dich an, dann siehst du es.": "Someone shared a profile with you. Create an account or log in to see it.",
+  "leer": "empty",
+  "wird zu": "becomes",
+  "Du hast zu dieser Kneipe schon einen Vorschlag gemacht, der noch geprüft wird. Ein neuer ersetzt den alten.": "You've already made a suggestion for this pub that is still being reviewed. A new one replaces it.",
+  "Du hast diese Kneipe schon gemeldet. Wir prüfen es noch.": "You've already reported this pub. We're still looking into it.",
 };

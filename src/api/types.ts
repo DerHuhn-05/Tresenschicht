@@ -180,7 +180,7 @@ export interface PubEdit {
   id: string;
   kind: 'neu' | 'aenderung' | 'geschlossen';
   pub?: Pub;
-  proposal: Partial<Pub> & { photoUrl?: string; addressVerified?: boolean };
+  proposal: Partial<Pub> & { photoUrl?: string; addressVerified?: boolean; /** Werte vor der Änderung */ vorher?: { name?: string; openingHours?: string } };
   username: string;
   at: string;
   status: 'offen' | 'angenommen' | 'abgelehnt';
@@ -337,5 +337,9 @@ export interface Api {
   /** Admin: alle Anfragen zu Kneipen (Server lässt nur Admins fremde sehen) */
   adminEdits(q: AdminEditQuery): Promise<PubEdit[]>;
   adminCounts(): Promise<AdminCounts>;
+  /** eigener noch offener Vorschlag zu dieser Kneipe (der neueste ersetzt jeweils den alten) */
+  myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen'): Promise<PubEdit['proposal'] | null>;
+  /** erledigte Vorschläge nach 90 Tagen löschen */
+  purgeOldEdits(): Promise<void>;
   resolveReport(item: ReportItem, removeContent: boolean): Promise<void>;
 }

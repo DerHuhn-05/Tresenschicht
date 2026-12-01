@@ -92,6 +92,7 @@ async function loadEdit(id: string) {
     country: pub?.country ?? '',
     lat, lon,
     openingHours: v.openingHours ?? null,
+    before: (v.vorher ?? {}) as { name?: string; openingHours?: string },
     withCheckIn: !!v.checkin,
     addressVerified: v.addressVerified as boolean | null | undefined,
     photoUrl,
@@ -103,8 +104,9 @@ type Edit = NonNullable<Awaited<ReturnType<typeof loadEdit>>>;
 function details(e: Edit) {
   const rows: [string, string][] = [['Art', TYPE[e.type] ?? e.type], ['Adresse', [e.address, e.city].filter(Boolean).join(', ') || '–']];
   if (e.kind === 'aenderung') {
-    if (e.name && e.name !== e.currentName) rows.unshift(['Neuer Name', `${e.currentName} → ${e.name}`]);
-    if (e.openingHours) rows.push(['Öffnungszeiten', e.openingHours]);
+    const oldName = e.before.name ?? e.currentName;
+    if (e.name && e.name !== oldName) rows.unshift(['Neuer Name', `${oldName} → ${e.name}`]);
+    if (e.openingHours != null) rows.push(['Öffnungszeiten', e.before.openingHours !== undefined ? `${e.before.openingHours || 'leer'} → ${e.openingHours || 'leer'}` : e.openingHours]);
   }
   if (e.kind === 'neu') {
     rows.push(['Adresse in OpenStreetMap', e.addressVerified === true ? 'gefunden, passt zum Pin' : e.addressVerified === false ? 'nicht bestätigt, bitte genau prüfen' : 'nicht geprüft']);

@@ -1757,3 +1757,19 @@ html, body, #root { touch-action: manipulation; }
 .sheet.side .grip { display: none; }
 @keyframes side-in { from { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) { .sheet.side { animation: none; } }
+
+/* Größere Icons: passend zu ihrem Rahmen (Kacheln, Zeilen, Tabs, Leer-Zustände) */
+.list-row > svg { width: 32px; height: 32px; flex: none; }
+.list-row > .chev svg, .list-row .chev svg { width: 24px; height: 24px; }
+.badge-icon { width: 56px; height: 56px; }
+.badge-icon svg { width: 34px; height: 34px; }
+.badge-tile { padding: var(--space-4); gap: var(--space-2); }
+.stat svg { width: 32px; height: 32px; }
+.stat-hero-icon { width: 72px; height: 72px; }
+.stat-hero-icon svg { width: 44px; height: 44px; }
+.icon-btn svg { width: 28px; height: 28px; }
+.tab svg { width: 30px; height: 30px; }
+.empty > svg { width: 56px; height: 56px; }
+.map-search svg, .map-top svg { width: 26px; height: 26px; }
+.btn > svg { width: 24px; height: 24px; }
+.sheet .list-row > svg { width: 34px; height: 34px; }

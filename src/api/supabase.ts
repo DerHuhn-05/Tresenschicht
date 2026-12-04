@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { LatLon } from '../lib/geo';
 import type {
-  Api, Bounds, CountryTotal, AdminCounts, AdminEditQuery, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, NearbyResult, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, SignUpData, User,
+  Api, Bounds, CountryTotal, AdminCounts, AdminEditQuery, AdminUser, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, NearbyResult, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, SignUpData, User,
 } from './types';
 import { t } from '../lib/i18n';
 import { groupFriends, searchFilter } from './search';
@@ -60,6 +60,7 @@ function must<T>(res: { data: T; error: { message: string } | null } | { data: u
 }
 
 function translate(msg: string): string {
+  if (/user is banned|banned/i.test(msg)) return t('Dieses Konto ist gesperrt.');
   if (/Invalid login credentials/i.test(msg)) return t('E-Mail oder Passwort stimmt nicht.');
   if (/Email not confirmed/i.test(msg)) return t('Bitte bestätige zuerst deine E-Mail-Adresse.');
   if (/already registered/i.test(msg)) return t('Für diese E-Mail gibt es schon ein Konto.');
@@ -385,6 +386,22 @@ export class SupabaseApi implements Api {
 
   async adminDeletePub(id: string) {
     must(await this.sb.rpc('admin_delete_pub', { p_id: id }));
+  }
+
+  async adminUsers({ query, before }: { query?: string; before?: string }): Promise<AdminUser[]> {
+    const rows = must(await this.sb.rpc('admin_users', { p_q: query?.trim() || null, p_before: before ?? null })) as Row[];
+    return rows.map((r) => ({
+      id: r.id, username: r.username, name: [r.first_name, r.last_name].filter(Boolean).join(' '), city: r.city ?? '',
+      avatarUrl: this.avatarUrl(r.avatar_path), createdAt: r.created_at, isAdmin: !!r.is_admin, banned: !!r.banned, checkins: Number(r.checkins ?? 0),
+    }));
+  }
+
+  async adminSetBan(id: string, ban: boolean) {
+    must(await this.sb.rpc('admin_set_ban', { p_user: id, p_ban: ban }));
+  }
+
+  async adminDeleteUser(id: string) {
+    must(await this.sb.rpc('admin_delete_user', { p_user: id }));
   }
 
   async myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen') {

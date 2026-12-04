@@ -11,6 +11,7 @@ import { MapScreen } from './screens/MapScreen';
 import { BlockedUsers, EditProfile, LocationHelp, PrivacyScreen, ProfileScreen, StatsScreen, BadgesScreen } from './screens/ProfileScreens';
 import { AddPub, PubDetail, SearchScreen } from './screens/PubScreens';
 import { AdminScreen } from './screens/AdminScreen';
+import { AdminUsersScreen } from './screens/AdminUsersScreen';
 import { Datenschutz, Impressum } from './screens/LegalScreens';
 import { HelpScreen } from './screens/HelpScreen';
 import { NotificationsScreen, NotifySettings } from './screens/NotificationScreens';
@@ -42,6 +43,7 @@ function RouteView({ r }: { r: Route }) {
     case 'collectionMap': return <CollectionMapScreen />;
     case 'user': return <UserProfile id={r.id} shared={r.shared} />;
     case 'review': return <AdminScreen />;
+    case 'adminUsers': return <AdminUsersScreen />;
     case 'editProfile': return <EditProfile />;
     case 'privacy': return <PrivacyScreen />;
     case 'impressum': return <Impressum onBack={app.pop} />;

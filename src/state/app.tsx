@@ -19,6 +19,7 @@ export type Route =
   | { kind: 'stats' }
   | { kind: 'badges' }
   | { kind: 'review' }
+  | { kind: 'adminUsers' }
   | { kind: 'editProfile' }
   | { kind: 'privacy' }
   | { kind: 'impressum' }

@@ -216,6 +216,19 @@ export interface AdminCounts {
 }
 export const ADMIN_PAGE = 30;
 
+/** Nutzerverwaltung (nur Admins) */
+export interface AdminUser {
+  id: string;
+  username: string;
+  name: string;
+  city: string;
+  avatarUrl?: string;
+  createdAt: string;
+  isAdmin: boolean;
+  banned: boolean;
+  checkins: number;
+}
+
 /** Ein Zählfeld der Karte: Anzahl Kneipen, mittlere Lage; bei genau einer Kneipe die Kneipe selbst. */
 export interface PubCell {
   count: number;
@@ -355,6 +368,10 @@ export interface Api {
   /** nur Admins: Kneipe direkt ändern oder samt Check-ins löschen */
   adminUpdatePub(id: string, p: Pick<Pub, 'name' | 'type' | 'address' | 'city' | 'status'> & { openingHours: string }): Promise<void>;
   adminDeletePub(id: string): Promise<void>;
+  /** nur Admins: Nutzer suchen, sperren/entsperren, löschen */
+  adminUsers(q: { query?: string; before?: string }): Promise<AdminUser[]>;
+  adminSetBan(id: string, ban: boolean): Promise<void>;
+  adminDeleteUser(id: string): Promise<void>;
   /** eigener noch offener Vorschlag zu dieser Kneipe (der neueste ersetzt jeweils den alten) */
   myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen'): Promise<PubEdit['proposal'] | null>;
   /** erledigte Vorschläge nach 90 Tagen löschen */

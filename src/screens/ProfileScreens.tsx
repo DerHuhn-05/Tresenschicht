@@ -67,7 +67,6 @@ function AvatarEdit() {
 /** Einstellungen als Overlay: im Profil und im Menü der Karte */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const app = useApp();
-  const u = app.user!;
   const [ask, setAsk] = useState<'logout' | 'delete' | null>(null);
   const loc = app.location;
   const locText = loc.simulated ? t('Simuliert (Demo)') : { ok: t('Erlaubt, solange die App offen ist'), asking: t('Wird abgefragt'), denied: t('Nicht erlaubt'), unavailable: t('Nicht verfügbar'), off: t('Noch nicht erlaubt') }[loc.status];
@@ -131,7 +130,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 <Row icon="location" title={t('Standort')} sub={locText} onClick={() => go({ kind: 'locationHelp' })} />
                 <Row icon="lock" title={t('Privatsphäre und Datenschutz')} sub={t('Dein Profil ist privat')} onClick={() => go({ kind: 'privacy' })} />
                 <Row icon="close" title={t('Gesperrte Nutzer')} onClick={() => go({ kind: 'blocked' })} />
-                {u.isAdmin && <Row icon="flag" title={t('Admin-Bereich')} sub={t('Alle Anfragen zu Kneipen und Meldungen')} onClick={() => go({ kind: 'review' })} />}
               </ul>
             </section>
 

@@ -47,7 +47,7 @@ export function AdminScreen() {
     if (!app.user?.isAdmin) return;
     load();
     loadCounts();
-    api.purgeOldEdits().catch(() => {}); // erledigte Vorschläge nach 90 Tagen löschen
+    api.purgeOldEdits().catch(() => {}); // erledigte Anfragen: nur die letzten 5 bleiben
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, kind]);
 
@@ -78,38 +78,22 @@ export function AdminScreen() {
 
   if (!app.user?.isAdmin) {
     return (
-      <Page onBack={app.pop} title={t('Admin-Bereich')}>
+      <Page onBack={app.pop} title={t('Kneipen genehmigen')}>
         <Empty icon="lock" title={t('Kein Zugriff')} text={t('Diese Seite gibt es nur für Admins. Den Admin-Status vergibt man in Supabase.')} />
       </Page>
     );
   }
 
   return (
-    <Page onBack={app.pop} title={t('Admin-Bereich')} subtle>
-      <h1 className="t-h2">{t('Admin-Bereich')}</h1>
-      <p className="muted t-secondary" style={{ marginTop: 4 }}>{t('Alle Anfragen zu Kneipen und gemeldete Beiträge.')}</p>
-
-      <div className="admin-tiles">
-        <button className={`admin-tile${view === 'offen' && !kind ? ' on' : ''}`} onClick={() => { setView('offen'); setKind(null); }}>
-          <span className="n">{counts?.offen ?? '–'}</span><span className="l">{t('offen')}</span>
-        </button>
-        {(['neu', 'aenderung', 'geschlossen'] as Kind[]).map((k) => (
-          <button key={k} className={`admin-tile${view === 'offen' && kind === k ? ' on' : ''}`} onClick={() => { setView('offen'); setKind(k); }}>
-            <span className="n">{counts?.[k] ?? '–'}</span><span className="l">{KIND_LABEL[k]}</span>
-          </button>
-        ))}
-        <button className={`admin-tile${view === 'meldungen' ? ' on' : ''}`} onClick={() => setView('meldungen')}>
-          <span className="n">{counts?.reports ?? '–'}</span><span className="l">{t('Meldungen')}</span>
-        </button>
-        <button className={`admin-tile${view === 'erledigt' ? ' on' : ''}`} onClick={() => setView('erledigt')}>
-          <span className="n">{counts?.erledigt ?? '–'}</span><span className="l">{t('erledigt')}</span>
-        </button>
-      </div>
+    <Page onBack={app.pop} title={t('Kneipen genehmigen')} subtle>
+      <h1 className="t-h2">{t('Kneipen genehmigen')}</h1>
+      <p className="muted t-secondary" style={{ marginTop: 4 }}>{t('Anfragen zu Kneipen und gemeldete Beiträge. Deine eigenen Änderungen gelten sofort.')}</p>
 
       <div className="segmented" role="tablist" aria-label={t('Ansicht')} style={{ marginTop: 16 }}>
         {(['offen', 'erledigt', 'meldungen'] as View[]).map((v) => (
           <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>
             {v === 'offen' ? t('Offen') : v === 'erledigt' ? t('Verlauf') : t('Meldungen')}
+            {v !== 'erledigt' && !!counts?.[v === 'offen' ? 'offen' : 'reports'] && <span className="seg-count">{counts[v === 'offen' ? 'offen' : 'reports']}</span>}
           </button>
         ))}
       </div>
@@ -144,7 +128,7 @@ export function AdminScreen() {
             ))
           )
         ) : !items ? <SkeletonFeed n={3} /> : items.length === 0 ? (
-          <Empty icon="success" title={view === 'offen' ? t('Nichts zu prüfen.') : t('Noch nichts erledigt.')} text={view === 'offen' ? t('Neue Anfragen erscheinen hier und kommen als Mitteilung.') : t('Hier stehen alle angenommenen und abgelehnten Anfragen.')} />
+          <Empty icon="success" title={view === 'offen' ? t('Nichts zu prüfen.') : t('Noch nichts erledigt.')} text={view === 'offen' ? t('Neue Anfragen erscheinen hier und kommen als Mitteilung.') : t('Hier stehen die letzten 5 entschiedenen Anfragen. Ältere werden automatisch gelöscht.')} />
         ) : (
           <>
             {items.map((e) => <EditCard key={e.id} e={e} busy={busy === e.id} onDecide={view === 'offen' ? (a) => decide(e, a) : undefined} />)}

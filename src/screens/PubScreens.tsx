@@ -197,7 +197,7 @@ export function PubDetail({ id }: { id: string }) {
         )}
       </section>
 
-      <section className="section">
+      {!app.user?.isAdmin && <section className="section">
         <h2 className="t-h3 section-title">{t('Stimmt etwas nicht?')}</h2>
         <ul className="list">
           <li>
@@ -215,7 +215,7 @@ export function PubDetail({ id }: { id: string }) {
           </li>
         </ul>
         <p className="t-caption muted" style={{ marginTop: 8 }}>{t('Vorschläge werden geprüft, bevor alle sie sehen.')}</p>
-      </section>
+      </section>}
       {app.user?.isAdmin && (
         <section className="section">
           <h2 className="t-h3 section-title">{t('Admin')}</h2>
@@ -649,11 +649,13 @@ export function AddPub({ pos }: { pos?: LatLon }) {
       if (r?.ok) {
         app.setLastCheckIn(r.checkin);
         app.bump();
-        app.notify(t('Eingetragen und eingecheckt: {name} zählt schon in deiner Sammlung. Für alle erscheint sie nach unserer Prüfung.', { name: name.trim() }), 'success');
+        app.notify(app.user?.isAdmin
+          ? t('Eingetragen und eingecheckt: {name} ist sofort für alle sichtbar.', { name: name.trim() })
+          : t('Eingetragen und eingecheckt: {name} zählt schon in deiner Sammlung. Für alle erscheint sie nach unserer Prüfung.', { name: name.trim() }), 'success');
       } else if (r) {
         app.notify(`${t('Eingetragen, aber nicht eingecheckt.')} ${REFUSAL_TEXT[r.reason]}`, 'info');
       } else {
-        app.notify(t('Danke. Wir prüfen die Kneipe, dann erscheint sie auf der Karte.'), 'success');
+        app.notify(app.user?.isAdmin ? t('Eingetragen. Die Kneipe ist sofort auf der Karte.') : t('Danke. Wir prüfen die Kneipe, dann erscheint sie auf der Karte.'), 'success');
       }
       app.pop();
     } catch (e) {

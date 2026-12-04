@@ -25,10 +25,17 @@ export function MapScreen() {
   const [view, setView] = useState<'map' | 'list'>('map');
   const [placing, setPlacing] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [openReq, setOpenReq] = useState(0);
   const [settings, setSettings] = useState(false);
   const [lockSheet, setLockSheet] = useState(false);
   const [center, setCenter] = useState(location.pos);
   const now = useNow(!!lockedUntil);
+
+  // Admin: Zahl offener Anfragen und Meldungen im Menü
+  useEffect(() => {
+    if (!menu || !app.user?.isAdmin) return;
+    api.adminCounts().then((c) => setOpenReq(c.offen + c.reports)).catch(() => {});
+  }, [menu, app.user?.isAdmin, app.version]);
 
   useEffect(() => {
     api.collection().then((c) => setCollected(new Set(c.map((e) => e.pub.id)))).catch(() => {});
@@ -238,6 +245,15 @@ export function MapScreen() {
           <ul className="list">
             <Row icon="pin-add" title={t('Kneipe fehlt?')} sub={t('Neue Kneipe eintragen')} onClick={() => { setMenu(false); app.push({ kind: 'addPub', pos: location.pos ?? center }); }} />
           </ul>
+          {app.user?.isAdmin && (
+            <>
+              <h3 className="t-body-strong section-title" style={{ marginTop: 20 }}>{t('Admin')}</h3>
+              <ul className="list">
+                <Row icon="flag" title={t('Kneipen genehmigen')} sub={openReq ? t('{n} offen', { n: openReq }) : t('Anfragen und Meldungen')} onClick={() => { setMenu(false); app.push({ kind: 'review' }); }} />
+                <Row icon="friends" title={t('Nutzer')} sub={t('Sperren oder löschen')} onClick={() => { setMenu(false); app.push({ kind: 'adminUsers' }); }} />
+              </ul>
+            </>
+          )}
           <ul className="list" style={{ marginTop: 20 }}>
             <Row icon="settings" title={t('Einstellungen')} sub={t('Sprache, Mitteilungen, Konto')} onClick={() => { setMenu(false); setSettings(true); }} />
           </ul>

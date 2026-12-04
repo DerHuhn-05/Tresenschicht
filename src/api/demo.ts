@@ -7,13 +7,14 @@ import { DEMO_FRIENDS, DEMO_PUBS } from './demoData';
 import { groupFriends, searchFilter } from './search';
 import { ADMIN_PAGE, FEED_PAGE, NOTIFY_DEFAULTS } from './types';
 import type {
-  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, User,
+  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, AdminUser, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, User,
 } from './types';
 import { t } from '../lib/i18n';
 
 // Demo-Backend: dieselben Regeln wie der Server, Daten nur im Browser (localStorage).
 interface DbUser extends User {
   password: string;
+  banned?: boolean;
 }
 interface DbCheckIn {
   id: string;
@@ -38,6 +39,7 @@ interface DbEdit {
   at: string;
   status: PubEdit['status'];
   seen?: boolean;
+  decidedAt?: string;
 }
 interface Db {
   v: 1;
@@ -174,6 +176,7 @@ export class DemoApi implements Api {
   async signIn(email: string, password: string) {
     const u = this.db.users.find((x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password);
     if (!u) throw new Error(t('E-Mail oder Passwort stimmt nicht.'));
+    if (u.banned) throw new Error(t('Dieses Konto ist gesperrt.'));
     this.db.session = u.id;
     this.commit();
     return this.wait(this.publicUser(u));
@@ -340,6 +343,7 @@ export class DemoApi implements Api {
       proposal: { ...rest, photoUrl: photo ? await blobToDataUrl(photo) : undefined },
     });
     this.commit();
+    if (this.me().isAdmin) await this.review(this.db.edits[this.db.edits.length - 1].id, true); // Admins: gilt sofort
     if (!checkIn) return this.wait(null);
     return this.checkIn(pub.id, checkIn.pos, checkIn.accuracy);
   }
@@ -352,6 +356,7 @@ export class DemoApi implements Api {
     const vorher = { ...(patch.name !== undefined && { name: cur?.name }), ...(patch.openingHours !== undefined && { openingHours: cur?.openingHours ?? '' }) };
     this.db.edits.push({ id: uid(), kind: 'aenderung', pubId, userId: me, at: new Date().toISOString(), status: 'offen', proposal: { ...patch, vorher } });
     this.commit();
+    if (this.me().isAdmin) await this.review(this.db.edits[this.db.edits.length - 1].id, true);
     await this.wait(null);
   }
 
@@ -359,6 +364,7 @@ export class DemoApi implements Api {
     this.db.edits = this.db.edits.filter((e) => !(e.userId === this.me().id && e.pubId === pubId && e.kind === 'geschlossen' && e.status === 'offen'));
     this.db.edits.push({ id: uid(), kind: 'geschlossen', pubId, userId: this.me().id, at: new Date().toISOString(), status: 'offen', proposal: { status: 'geschlossen' } });
     this.commit();
+    if (this.me().isAdmin) await this.review(this.db.edits[this.db.edits.length - 1].id, true);
     await this.wait(null);
   }
 
@@ -378,7 +384,7 @@ export class DemoApi implements Api {
     if (!this.me().isAdmin) throw new Error(t('Nur für die Prüfung freigeschaltete Konten.'));
     const list = this.db.edits
       .filter((e) => (status === 'offen' ? e.status === 'offen' : e.status !== 'offen') && (!kind || e.kind === kind))
-      .sort((a, b) => (status === 'offen' ? a.at.localeCompare(b.at) : b.at.localeCompare(a.at)))
+      .sort((a, b) => (status === 'offen' ? a.at.localeCompare(b.at) : (b.decidedAt ?? b.at).localeCompare(a.decidedAt ?? a.at)))
       .filter((e) => !before || (status === 'offen' ? e.at > before : e.at < before))
       .slice(0, ADMIN_PAGE);
     return this.wait(list.map((e) => ({
@@ -407,14 +413,61 @@ export class DemoApi implements Api {
     await this.wait(null);
   }
 
+  async adminUsers({ query, before }: { query?: string; before?: string }): Promise<AdminUser[]> {
+    if (!this.me().isAdmin) throw new Error(t('Nur für die Prüfung freigeschaltete Konten.'));
+    const q = (query ?? '').trim().replace(/^@/, '').toLowerCase();
+    const list = this.db.users
+      .filter((u) => !q || u.username.toLowerCase().includes(q) || `${u.firstName} ${u.lastName}`.toLowerCase().includes(q))
+      .map((u, i) => ({
+        id: u.id, username: u.username, name: `${u.firstName} ${u.lastName}`.trim(), city: u.city, avatarUrl: u.avatarUrl,
+        createdAt: new Date(Date.now() - i * 86_400_000).toISOString(), isAdmin: !!u.isAdmin, banned: !!u.banned,
+        checkins: this.db.checkins.filter((c) => c.userId === u.id).length,
+      }))
+      .filter((u) => !before || u.createdAt < before)
+      .slice(0, 30);
+    return this.wait(list);
+  }
+
+  private adminTarget(id: string) {
+    const me = this.me();
+    if (!me.isAdmin) throw new Error(t('Nur für die Prüfung freigeschaltete Konten.'));
+    const u = this.db.users.find((x) => x.id === id);
+    if (!u) throw new Error(t('Dieses Konto gibt es nicht mehr.'));
+    if (u.id === me.id) throw new Error(t('Das eigene Konto kann man hier nicht sperren oder löschen.'));
+    if (u.isAdmin) throw new Error(t('Admins können nicht gesperrt oder gelöscht werden.'));
+    return u;
+  }
+
+  async adminSetBan(id: string, ban: boolean) {
+    this.adminTarget(id).banned = ban;
+    this.commit();
+    await this.wait(null);
+  }
+
+  async adminDeleteUser(id: string) {
+    this.adminTarget(id);
+    this.db.checkins = this.db.checkins.filter((c) => c.userId !== id);
+    this.db.friendships = this.db.friendships.filter((f) => f.from !== id && f.to !== id);
+    this.db.edits = this.db.edits.filter((e) => e.userId !== id);
+    this.db.users = this.db.users.filter((u) => u.id !== id);
+    this.commit();
+    await this.wait(null);
+  }
+
   async myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen') {
     const me = this.me().id;
     return this.wait(this.db.edits.find((e) => e.userId === me && e.pubId === pubId && e.kind === kind && e.status === 'offen')?.proposal ?? null);
   }
 
+  /** erledigte Anfragen: nur die letzten 5 bleiben als Verlauf */
+  private pruneHistory() {
+    const done = this.db.edits.filter((e) => e.status !== 'offen').sort((a, b) => (b.decidedAt ?? b.at).localeCompare(a.decidedAt ?? a.at));
+    const drop = new Set(done.slice(5).map((e) => e.id));
+    if (drop.size) this.db.edits = this.db.edits.filter((e) => !drop.has(e.id));
+  }
+
   async purgeOldEdits() {
-    const limit = Date.now() - 90 * 86_400_000;
-    this.db.edits = this.db.edits.filter((e) => e.status === 'offen' || new Date(e.at).getTime() > limit);
+    this.pruneHistory();
     this.commit();
   }
 
@@ -434,6 +487,8 @@ export class DemoApi implements Api {
     const e = this.db.edits.find((x) => x.id === id);
     if (!e) return;
     e.status = accept ? 'angenommen' : 'abgelehnt';
+    e.decidedAt = new Date().toISOString();
+    if (e.userId === this.me().id) e.seen = true; // eigene Entscheidung: keine Mitteilung
     if (e.kind === 'neu' && e.pubId) {
       // schon angelegt: freischalten oder samt Check-ins entfernen
       if (accept) this.pub(e.pubId).status = 'aktiv';
@@ -455,6 +510,7 @@ export class DemoApi implements Api {
         Object.assign(this.pub(e.pubId), patch);
       }
     }
+    this.pruneHistory();
     this.commit();
   }
 

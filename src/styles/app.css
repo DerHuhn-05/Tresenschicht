@@ -1737,3 +1737,4 @@ button.pub-stat { cursor: pointer; }
 
 .cheers-btn { margin-top: 8px; min-height: 44px; gap: 8px; }
 .cheers-btn.is-done { opacity: 1; background: var(--accent-subtle); color: var(--on-accent-subtle); border-color: transparent; }
+.seg-count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--action); color: var(--on-action, #fff); font-size: 12px; line-height: 20px; font-weight: 700; }

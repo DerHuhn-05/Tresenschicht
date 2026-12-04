@@ -709,4 +709,6 @@ export const EN: Record<string, string> = {
   "Check-ins der letzten 6 Monate: {list}": "Check-ins in the last 6 months: {list}",
   "Letzte 6 Monate": "Last 6 months",
   "Bitte dreh dein Gerät ins Hochformat.": "Please rotate your device to portrait.",
+  "Stadt: {city}": "City: {city}",
+  "Konnten wir nicht aus der Adresse ableiten.": "We couldn't work this out from the address.",
 };

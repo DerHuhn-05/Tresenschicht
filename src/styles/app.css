@@ -1829,3 +1829,5 @@ html, body, #root { touch-action: manipulation; }
     padding: 24px; background: #000035; color: #fff; font-size: 20px; line-height: 28px; font-weight: 700; text-align: center;
   }
 }
+.btn-take { min-height: 36px; min-width: 0; padding: 0 12px; gap: 4px; font-size: 14px; flex: none; margin-left: auto; }
+.addr-state:has(.btn-take) { display: flex; align-items: center; gap: 8px; }

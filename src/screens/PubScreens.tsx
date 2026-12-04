@@ -537,7 +537,8 @@ export function AddPub({ pos }: { pos?: LatLon }) {
   const [name, setName] = useState('');
   const [type, setType] = useState<PubType>('kneipe');
   const [address, setAddress] = useState('');
-  const [city, setCity] = useState(app.user?.city ?? '');
+  const [city, setCity] = useState('');
+  const [manualCity, setManualCity] = useState(false);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [where, setWhere] = useState<LatLon | undefined>(pos);
   const [full, setFull] = useState(false);
@@ -597,6 +598,7 @@ export function AddPub({ pos }: { pos?: LatLon }) {
       reverseAddress(where, ctrl.signal)
         .then((p) => {
           setAtPin(p);
+          if (p?.city && !manualCity) setCity(p.city);
           setGeoDown(false);
         })
         .catch(() => !ctrl.signal.aborted && setGeoDown(true));
@@ -611,7 +613,7 @@ export function AddPub({ pos }: { pos?: LatLon }) {
   function pick(p: Place, movePin = true) {
     typed.current = false;
     setAddress(streetLine(p));
-    if (p.city) setCity(p.city);
+    if (p.city && !manualCity) setCity(p.city);
     setVerified(p);
     setSuggest([]);
     setOpen(false);
@@ -628,7 +630,7 @@ export function AddPub({ pos }: { pos?: LatLon }) {
   // Vor Ort? Dann zählt das Eintragen gleich als Check-in (gleiche Regeln wie beim normalen Check-in)
   const { pos: me, accuracy } = app.location;
   const onSite = !!(me && where && accuracy != null && accuracy <= MAX_ACCURACY_M && distanceM(me, where) <= RADIUS_M + Math.min(accuracy, GPS_ALLOWANCE_M));
-  const [withCheckIn, setWithCheckIn] = useState(true);
+  const [withCheckIn, setWithCheckIn] = useState(false);
   const checkInNow = onSite && withCheckIn && !app.lockedUntil;
 
   async function submit(force = false) {
@@ -779,15 +781,15 @@ export function AddPub({ pos }: { pos?: LatLon }) {
             {atPin && !pinMatches && !(verified && addressOk) && (
               <p className="addr-state">
                 <Icon name="pin" size={16} />
-                <span>
-                  {t('Am Pin laut OpenStreetMap: {addr}', { addr: placeLabel(atPin) })}{' '}
-                  <button type="button" className="link-btn" onClick={() => pick(atPin, false)}>{t('Übernehmen')}</button>
-                </span>
+                <span className="grow">{t('Am Pin laut OpenStreetMap: {addr}', { addr: placeLabel(atPin) })}</span>
+                <button type="button" className="btn btn-secondary btn-take" onClick={() => pick(atPin, false)}>
+                  {t('Übernehmen')}
+                  <Icon name="chevron-right" size={18} />
+                </button>
               </p>
             )}
           </div>
         </div>
-        <Field label={t('Stadt')}>{(id) => <input id={id} className="input" value={city} onChange={(e) => { typed.current = true; setCity(e.target.value); }} required maxLength={60} autoComplete="address-level2" />}</Field>
         <div className="field">
           <span className="field-label">{t('Standort')}</span>
           <p className="t-secondary muted" style={{ marginBottom: 8 }}>{t('Wähl oben eine Adresse oder schieb die Karte, bis der Pin auf dem Eingang liegt.')}</p>
@@ -798,10 +800,6 @@ export function AddPub({ pos }: { pos?: LatLon }) {
               <Icon name="map" size={20} />
             </button>
           </div>
-          <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setFull(true)}>
-            <Icon name="map" size={20} />
-            {t('Auf der Karte im Vollbild wählen')}
-          </button>
           {full && (
             <PickOnMap
               start={where ?? app.location.pos}
@@ -814,6 +812,11 @@ export function AddPub({ pos }: { pos?: LatLon }) {
             />
           )}
         </div>
+        {city.trim() && !manualCity ? (
+          <p className="addr-state ok" style={{ marginBottom: 16 }}><Icon name="city" size={16} />{t('Stadt: {city}', { city: city.trim() })}</p>
+        ) : (
+          <Field label={t('Stadt')} hint={t('Konnten wir nicht aus der Adresse ableiten.')}>{(id) => <input id={id} className="input" value={city} onChange={(e) => { typed.current = true; setManualCity(true); setCity(e.target.value); }} required maxLength={60} autoComplete="address-level2" />}</Field>
+        )}
         <div className="field">
           <span className="field-label">{t('Foto von außen (optional)')}</span>
           <PhotoPicker value={photo?.url} onChange={(blob, url) => setPhoto(blob && url ? { blob, url } : null)} />

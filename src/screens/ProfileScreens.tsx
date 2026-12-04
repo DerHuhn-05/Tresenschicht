@@ -10,7 +10,7 @@ import { isDemo, standalone, useApp, type Route } from '../state/app';
 import { ShareProfile } from '../components/ShareProfile';
 import { BadgeGrid } from '../components/Badges';
 import { badgesOf } from '../lib/badges';
-import { StatsPanel, StatTile } from '../components/Stats';
+import { MonthChart, StatsPanel, StatTile } from '../components/Stats';
 import { relativeTime } from '../lib/format';
 import { USERNAME } from './AuthScreens';
 import { NotifyGroup } from './NotificationScreens';
@@ -206,9 +206,14 @@ export function StatsScreen() {
         <section className="section" style={{ marginTop: 24 }}>
           <StatsPanel entries={entries} />
           {regular && regular.visits > 1 && (
-            <p className="muted t-secondary" style={{ marginTop: 12 }}>
-              {t('Stammkneipe')}: <span className="accent-text" style={{ fontWeight: 600 }}>{regular.pub.name}</span> {t('mit {n} Check-ins', { n: regular.visits })}
-            </p>
+            <button className="regular-card" onClick={() => app.push({ kind: 'pub', id: regular.pub.id })}>
+              <span className="stat-ico" aria-hidden="true"><Icon name="badge" size={24} /></span>
+              <span className="grow">
+                <span className="t-caption muted">{t('Stammkneipe')}</span>
+                <span className="t-body-strong">{regular.pub.name}</span>
+              </span>
+              <span className="regular-n">{regular.visits}<small>{t('Check-ins')}</small></span>
+            </button>
           )}
         </section>
       )}
@@ -220,16 +225,20 @@ export function StatsScreen() {
             <StatTile icon="pub" n={thisYear.newPubs} label={t(thisYear.newPubs === 1 ? 'neue Kneipe' : 'neue Kneipen')} />
             <StatTile icon="checkin" n={thisYear.visits} label={t(thisYear.visits === 1 ? 'Check-in' : 'Check-ins')} />
           </div>
+          <h2 className="t-h3 section-title" style={{ marginTop: 24 }}>{t('Letzte 6 Monate')}</h2>
+          <MonthChart checkins={all} />
           {topCities.length > 0 && (
-            <ul className="list" style={{ marginTop: 12 }} aria-label={t('Meistbesuchte Städte')}>
-              {topCities.map(([city, n]) => (
-                <li key={city} className="list-row" style={{ cursor: 'default' }}>
-                  <Icon name="city" />
-                  <div className="grow"><div className="title">{city}</div></div>
-                  <span className="muted">{plural(n, 'Kneipe', 'Kneipen')}</span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <h2 className="t-h3 section-title" style={{ marginTop: 24 }}>{t('Meistbesuchte Städte')}</h2>
+              <ul className="city-bars">
+                {topCities.map(([city, n], i) => (
+                  <li key={city}>
+                    <div className="row-between"><span className="t-body-strong">{i + 1}. {city}</span><span className="muted t-secondary">{plural(n, 'Kneipe', 'Kneipen')}</span></div>
+                    <div className="progress"><span style={{ width: `${(n / topCities[0][1]) * 100}%` }} /></div>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </section>
       )}

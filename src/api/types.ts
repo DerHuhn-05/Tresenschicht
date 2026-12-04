@@ -48,6 +48,15 @@ export interface User {
 export type Friendship = 'self' | 'none' | 'requested_by_me' | 'requested_by_them' | 'friends' | 'blocked';
 
 /** F3: Ohne Freundschaft sind nur Benutzername und Profilbild sichtbar. */
+/** Eine Zeile der Rangliste (du und deine Freunde) */
+export interface RankEntry {
+  user: PublicProfile;
+  pubs: number;
+  cities: number;
+  countries: number;
+  checkins: number;
+}
+
 export interface PublicProfile {
   id: string;
   username: string;
@@ -325,6 +334,8 @@ export interface Api {
   /** Ladezeiten dieser Sitzung anonym speichern (lib/perf.ts) */
   reportPerf(data: unknown): void;
   friends(): Promise<PublicProfile[]>;
+  /** du und deine Freunde mit Kneipen, Städten, Ländern, Check-ins */
+  leaderboard(): Promise<RankEntry[]>;
   /** Freunde, die schon in dieser Kneipe eingecheckt haben (meiste Check-ins zuerst) */
   friendsAtPub(pubId: string): Promise<FriendAtPub[]>;
   /** Check-ins von Freunden, neueste zuerst, FEED_PAGE je Seite; `before` = Zeitpunkt des letzten geladenen Eintrags */

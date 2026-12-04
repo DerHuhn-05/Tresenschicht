@@ -634,4 +634,9 @@ export const EN: Record<string, string> = {
   "Auf der Karte im Vollbild wählen": "Choose on full-screen map",
   "Standort wählen": "Choose location",
   "Diesen Ort übernehmen": "Use this location",
+  "Rangliste": "Ranking",
+  "Sortieren nach": "Sort by",
+  "Sobald du Freunde hast, siehst du hier, wer die meisten hat.": "Once you have friends, you'll see here who has the most.",
+  "Platz {n}": "Place {n}",
+  "Du": "You",
 };

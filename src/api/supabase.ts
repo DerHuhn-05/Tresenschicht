@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { LatLon } from '../lib/geo';
 import type {
-  Api, Bounds, CountryTotal, AdminCounts, AdminEditQuery, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, NearbyResult, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, SignUpData, User,
+  Api, Bounds, CountryTotal, AdminCounts, AdminEditQuery, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, NearbyResult, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, SignUpData, User,
 } from './types';
 import { t } from '../lib/i18n';
 import { groupFriends, searchFilter } from './search';
@@ -515,6 +515,14 @@ export class SupabaseApi implements Api {
   async profile(userId: string) {
     const r = must(await this.sb.rpc('get_profile', { p_user: userId })) as Row | null;
     return r ? this.toProfile(r) : null;
+  }
+
+  async leaderboard(): Promise<RankEntry[]> {
+    const me = this.uid();
+    return (must(await this.sb.rpc('leaderboard')) as Row[]).map((r) => ({
+      user: { id: r.id, username: r.username, avatarUrl: this.avatarUrl(r.avatar_path), friendship: r.id === me ? 'self' : 'friends', firstName: r.first_name, lastName: r.last_name },
+      pubs: r.pubs, cities: r.cities, countries: r.countries, checkins: r.checkins,
+    }));
   }
 
   async sendFriendRequest(userId: string) {

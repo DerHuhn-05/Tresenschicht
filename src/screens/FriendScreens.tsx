@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { api, FEED_PAGE, type CheckIn, type CollectionEntry, type FeedItem, type FriendRequest, type PublicProfile } from '../api';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { api, FEED_PAGE, type CheckIn, type CollectionEntry, type FeedItem, type FriendRequest, type PublicProfile, type RankEntry } from '../api';
 import { BadgeGrid } from '../components/Badges';
 import { badgesOf } from '../lib/badges';
 import { Icon } from '../components/Icon';
@@ -11,11 +11,11 @@ import { ShareProfile } from '../components/ShareProfile';
 import { useApp } from '../state/app';
 import { StatsPanel } from '../components/Stats';
 import { CollectionView, VisitCard } from './CollectionScreens';
-import { t } from '../lib/i18n';
+import { LOCALE, plural, t } from '../lib/i18n';
 
 export function FriendsScreen() {
   const app = useApp();
-  const [view, setView] = useState<'feed' | 'friends'>('feed');
+  const [view, setView] = useState<'feed' | 'friends' | 'rank'>('feed');
   const [q, setQ] = useState('');
   const [found, setFound] = useState<PublicProfile[] | null>(null);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
@@ -131,10 +131,11 @@ export function FriendsScreen() {
             <button role="tab" aria-selected={view === 'friends'} onClick={() => setView('friends')}>
               {t('Freunde')}{friends ? ` (${friends.length})` : ''}
             </button>
+            <button role="tab" aria-selected={view === 'rank'} onClick={() => setView('rank')}>{t('Rangliste')}</button>
           </div>
 
           <div style={{ marginTop: 16 }}>
-            {view === 'feed' ? (
+            {view === 'rank' ? <Leaderboard /> : view === 'feed' ? (
               !feed ? <SkeletonFeed /> : feed.length === 0 ? (
                 <Empty icon="feed" title={t('Noch nichts los')} text={t('Hier siehst du, wo deine Freunde eingecheckt haben. Such oben nach ihrem Benutzernamen oder teil dein Profil.')} action={friends?.length === 0 ? <ShareProfile variant="button" /> : undefined} />
               ) : (
@@ -170,6 +171,62 @@ export function FriendsScreen() {
         </>
       )}
     </div>
+  );
+}
+
+type RankBy = 'pubs' | 'cities' | 'countries';
+
+/** Rangliste: du und deine Freunde, sortierbar nach Kneipen, Städten oder Ländern */
+function Leaderboard() {
+  const app = useApp();
+  const [rows, setRows] = useState<RankEntry[] | null>(null);
+  const [by, setBy] = useState<RankBy>('pubs');
+  useEffect(() => {
+    api.leaderboard().then(setRows).catch(() => setRows([]));
+  }, [app.version]);
+  const LABEL: Record<RankBy, [string, string]> = { pubs: ['Kneipe', 'Kneipen'], cities: ['Stadt', 'Städte'], countries: ['Land', 'Länder'] };
+  const sorted = useMemo(
+    () => (rows ?? []).slice().sort((a, b) => b[by] - a[by] || b.pubs - a.pubs || b.checkins - a.checkins || a.user.username.localeCompare(b.user.username)),
+    [rows, by]
+  );
+  // gleiche Zahl = gleicher Platz
+  const place = (i: number) => {
+    let k = i;
+    while (k > 0 && sorted[k - 1][by] === sorted[i][by]) k--;
+    return k + 1;
+  };
+  if (!rows) return <SkeletonRows avatar />;
+  return (
+    <section>
+      <div className="chips" role="group" aria-label={t('Sortieren nach')} style={{ marginBottom: 12 }}>
+        {(Object.keys(LABEL) as RankBy[]).map((k) => (
+          <button key={k} className="chip" aria-pressed={by === k} onClick={() => setBy(k)}>{t(LABEL[k][1])}</button>
+        ))}
+      </div>
+      {rows.length <= 1 && <p className="muted" style={{ marginBottom: 12 }}>{t('Sobald du Freunde hast, siehst du hier, wer die meisten hat.')}</p>}
+      <ol className="list rank-list">
+        {sorted.map((r, i) => {
+          const me = r.user.friendship === 'self';
+          const n = place(i);
+          return (
+            <li key={r.user.id}>
+              <button className={`list-row${me ? ' rank-me' : ''}`} onClick={() => !me && app.push({ kind: 'user', id: r.user.id })} style={me ? { cursor: 'default' } : undefined}>
+                <span className={`rank-place${n <= 3 ? ` p${n}` : ''}`} aria-label={t('Platz {n}', { n })}>{n}</span>
+                <Avatar url={r.user.avatarUrl} name={r.user.username} size="sm" />
+                <div className="grow">
+                  <div className="title">{me ? t('Du') : `${r.user.firstName ?? ''} ${r.user.lastName ?? ''}`.trim() || `@${r.user.username}`}</div>
+                  <div className="sub">@{r.user.username} · {plural(r.checkins, 'Check-in', 'Check-ins')}</div>
+                </div>
+                <div className="rank-n">
+                  <strong>{r[by].toLocaleString(LOCALE)}</strong>
+                  <span className="muted t-caption">{t(LABEL[by][r[by] === 1 ? 0 : 1])}</span>
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 

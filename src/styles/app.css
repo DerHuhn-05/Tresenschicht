@@ -1683,3 +1683,25 @@ button.pub-stat { cursor: pointer; }
   border: 1px solid var(--border-subtle);
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
 }
+
+.rank-list { list-style: none; margin: 0; padding: 0; }
+.rank-place {
+  flex: none;
+  width: 28px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.rank-place.p1, .rank-place.p2, .rank-place.p3 {
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  border-radius: 50%;
+  color: var(--navy, #000035);
+}
+.rank-place.p1 { background: var(--accent); }
+.rank-place.p2 { background: #D9DAE6; }
+.rank-place.p3 { background: #E8C9A0; }
+.rank-me { background: var(--accent-subtle); }
+.rank-n { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.rank-n strong { font-size: 20px; line-height: 24px; }

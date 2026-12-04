@@ -7,7 +7,7 @@ import { DEMO_FRIENDS, DEMO_PUBS } from './demoData';
 import { groupFriends, searchFilter } from './search';
 import { ADMIN_PAGE, FEED_PAGE, NOTIFY_DEFAULTS } from './types';
 import type {
-  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, User,
+  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, User,
 } from './types';
 import { t } from '../lib/i18n';
 
@@ -611,6 +611,22 @@ export class DemoApi implements Api {
       .filter((f) => f.status === 'angenommen' && (f.from === me || f.to === me))
       .map((f) => (f.from === me ? f.to : f.from));
     return this.wait(this.db.users.filter((u) => ids.includes(u.id)).map((u) => this.profileOf(u)));
+  }
+
+  async leaderboard(): Promise<RankEntry[]> {
+    const me = this.me().id;
+    const ids = new Set([me, ...(await this.friends()).map((f) => f.id)]);
+    return this.wait(this.db.users.filter((u) => ids.has(u.id)).map((u) => {
+      const mine = this.db.checkins.filter((c) => c.userId === u.id);
+      const pubs = mine.map((c) => this.pub(c.pubId));
+      return {
+        user: this.profileOf(u),
+        pubs: new Set(mine.map((c) => c.pubId)).size,
+        cities: new Set(pubs.map((p) => p?.city).filter(Boolean)).size,
+        countries: new Set(pubs.map((p) => p?.country).filter(Boolean)).size,
+        checkins: mine.length,
+      };
+    }));
   }
 
   // Mitteilungen: im Demo-Modus aus Anfragen und geprüften Vorschlägen abgeleitet, Push gibt es nicht

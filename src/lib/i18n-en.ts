@@ -715,4 +715,6 @@ export const EN: Record<string, string> = {
   "Verlauf leeren?": "Clear history?",
   "Alle entschiedenen Anfragen und erledigten Meldungen werden endgültig gelöscht. Offene bleiben.": "All decided requests and resolved reports will be permanently deleted. Open ones stay.",
   "{n} Einträge gelöscht.": "{n} entries deleted.",
+  "Rangliste dieser Kneipe zeigen": "Show ranking for this pub",
+  "Spitzenreiter hier": "Top here",
 };

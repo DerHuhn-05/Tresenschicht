@@ -1832,3 +1832,10 @@ html, body, #root { touch-action: manipulation; }
 .btn-take { min-height: 36px; min-width: 0; padding: 0 12px; gap: 4px; font-size: 14px; flex: none; margin-left: auto; }
 .addr-state:has(.btn-take) { display: flex; align-items: center; gap: 8px; }
 .sheet.side .sheet-close { top: calc(env(safe-area-inset-top) + var(--space-5) - 6px); right: var(--space-3); }
+
+/* Rangliste einer Kneipe */
+.leader-card { display: flex; align-items: center; gap: var(--space-3); width: 100%; margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: var(--stroke-hairline) solid rgba(245, 163, 26, 0.5); background: linear-gradient(135deg, rgba(245, 163, 26, 0.18), rgba(245, 163, 26, 0.04)); color: var(--text); text-align: left; cursor: pointer; }
+.leader-card .grow { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.leader-crown { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(245, 163, 26, 0.3); flex: none; }
+.rank-no { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg-subtle); font-weight: 800; flex: none; }
+.rank-no.first { background: #f5a31a; color: #000035; }

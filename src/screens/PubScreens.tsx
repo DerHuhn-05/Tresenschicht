@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type CheckIn, type FriendAtPub, type Pub, type PubCategory, type PubFeature, type PubType } from '../api';
 import { Icon, type IconName } from '../components/Icon';
 import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet } from '../components/ui';
@@ -48,6 +48,16 @@ export function PubDetail({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
   const [friends, setFriends] = useState<FriendAtPub[]>([]);
   const [friendsSheet, setFriendsSheet] = useState(false);
+
+  // Rangliste dieser Kneipe: du und deine Freunde, meiste Check-ins zuerst (mehr sehen Datenschutz und Zugriffsregeln nicht vor)
+  const ranking = useMemo(() => {
+    const me = app.user;
+    const list = friends.map((f) => ({ user: f.user, visits: f.visits, lastAt: f.lastAt, self: false }));
+    if (me && visits.length) {
+      list.push({ user: { id: me.id, username: me.username, avatarUrl: me.avatarUrl, firstName: me.firstName, lastName: me.lastName, friendship: 'self' }, visits: visits.length, lastAt: visits.reduce((m, v) => (v.at > m ? v.at : m), visits[0].at), self: true });
+    }
+    return list.sort((a, b) => b.visits - a.visits || b.lastAt.localeCompare(a.lastAt));
+  }, [friends, visits, app.user]);
 
   useEffect(() => {
     api.getPub(id).then(setPub);
@@ -99,6 +109,17 @@ export function PubDetail({ id }: { id: string }) {
           </div>
         )}
       </div>
+
+      {ranking.length > 1 || (ranking.length === 1 && !ranking[0].self) ? (
+        <button className="leader-card" onClick={() => setFriendsSheet(true)} aria-label={t('Rangliste dieser Kneipe zeigen')}>
+          <span className="leader-crown" aria-hidden="true"><Icon name="badge" size={26} /></span>
+          <span className="grow">
+            <span className="t-caption muted">{t('Spitzenreiter hier')}</span>
+            <span className="t-body-strong">{ranking[0].self ? t('Du') : ranking[0].user.firstName ? `${ranking[0].user.firstName} ${ranking[0].user.lastName ?? ''}`.trim() : `@${ranking[0].user.username}`}</span>
+          </span>
+          <span className="regular-n">{ranking[0].visits}<small>{t('Check-ins')}</small></span>
+        </button>
+      ) : null}
 
       <dl className="info-rows">
         <div className="info-row">
@@ -280,18 +301,18 @@ export function PubDetail({ id }: { id: string }) {
         />
       )}
       {friendsSheet && (
-        <Sheet label={t('Freunde, die hier waren')} onClose={() => setFriendsSheet(false)}>
-          <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Freunde, die hier waren')}</h2>
+        <Sheet label={t('Rangliste')} onClose={() => setFriendsSheet(false)}>
+          <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Rangliste')}</h2>
           <ul className="list">
-            {friends.map((f) => (
+            {ranking.map((f, i) => (
               <li key={f.user.id}>
-                <button className="list-row" onClick={() => { setFriendsSheet(false); app.push({ kind: 'user', id: f.user.id }); }}>
+                <button className="list-row" onClick={() => { setFriendsSheet(false); if (!f.self) app.push({ kind: 'user', id: f.user.id }); }}>
+                  <span className={`rank-no${i === 0 ? ' first' : ''}`} aria-label={t('Platz {n}', { n: i + 1 })}>{i + 1}</span>
                   <Avatar url={f.user.avatarUrl} name={f.user.username} size="sm" />
                   <div className="grow">
-                    <div className="title">{f.user.firstName ? `${f.user.firstName} ${f.user.lastName ?? ''}`.trim() : `@${f.user.username}`}</div>
+                    <div className="title">{f.self ? t('Du') : f.user.firstName ? `${f.user.firstName} ${f.user.lastName ?? ''}`.trim() : `@${f.user.username}`}</div>
                     <div className="sub">{plural(f.visits, 'Check-in', 'Check-ins')} · {relativeTime(f.lastAt)}</div>
                   </div>
-                  <span className="chev"><Icon name="chevron-right" /></span>
                 </button>
               </li>
             ))}

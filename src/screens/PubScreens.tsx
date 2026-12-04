@@ -109,25 +109,6 @@ export function PubDetail({ id }: { id: string }) {
         )}
       </div>
 
-      {ranking.length > 1 || (ranking.length === 1 && !ranking[0].self) ? (
-        <section className="section" aria-label={t('Rangliste')}>
-          <h2 className="t-h3 section-title">{t('Rangliste')}</h2>
-          <ul className="list">
-            {ranking.slice(0, 5).map((f, i) => (
-              <li key={f.user.id}>
-                <button className="list-row" onClick={() => !f.self && app.push({ kind: 'user', id: f.user.id })} style={f.self ? { cursor: 'default' } : undefined}>
-                  <span className={`rank-no${i === 0 ? ' first' : ''}`} aria-label={t('Platz {n}', { n: i + 1 })}>{i + 1}</span>
-                  <Avatar url={f.user.avatarUrl} name={f.user.username} size="sm" />
-                  <div className="grow">
-                    <div className="title">{f.self ? t('Du') : f.user.firstName ? `${f.user.firstName} ${f.user.lastName ?? ''}`.trim() : `@${f.user.username}`}</div>
-                    <div className="sub">{plural(f.visits, 'Check-in', 'Check-ins')} · {relativeTime(f.lastAt)}</div>
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
 
       <dl className="info-rows">
         <div className="info-row">
@@ -149,6 +130,26 @@ export function PubDetail({ id }: { id: string }) {
           </div>
         )}
       </dl>
+
+      {ranking.length > 1 || (ranking.length === 1 && !ranking[0].self) ? (
+        <section className="section" aria-label={t('Rangliste')}>
+          <h2 className="t-h3 section-title">{t('Rangliste')}</h2>
+          <ul className="list">
+            {ranking.slice(0, 5).map((f, i) => (
+              <li key={f.user.id}>
+                <button className="list-row" onClick={() => !f.self && app.push({ kind: 'user', id: f.user.id })} style={f.self ? { cursor: 'default' } : undefined}>
+                  <span className={`rank-no${i === 0 ? ' first' : ''}`} aria-label={t('Platz {n}', { n: i + 1 })}>{i + 1}</span>
+                  <Avatar url={f.user.avatarUrl} name={f.user.username} size="sm" />
+                  <div className="grow">
+                    <div className="title">{f.self ? t('Du') : f.user.firstName ? `${f.user.firstName} ${f.user.lastName ?? ''}`.trim() : `@${f.user.username}`}</div>
+                    <div className="sub">{plural(f.visits, 'Check-in', 'Check-ins')} · {relativeTime(f.lastAt)}</div>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {SHOWN_FEATURES.some((f) => pub.features?.[f]) && (
         <ul className="chips" style={{ marginTop: 12, padding: 0, listStyle: 'none' }} aria-label={t('Ausstattung')}>
           {SHOWN_FEATURES.filter((f) => pub.features?.[f]).map((f) => (

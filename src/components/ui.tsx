@@ -30,7 +30,7 @@ export function Page({ title, onBack, right, children, subtle }: { title?: strin
 }
 
 /** Sheet von unten. Fängt den Fokus, bis es geschlossen ist; Escape schließt. */
-export function Sheet({ children, onClose, label, closable = true }: { children: ReactNode; onClose?: () => void; label: string; closable?: boolean }) {
+export function Sheet({ children, onClose, label, closable = true, side = false }: { children: ReactNode; onClose?: () => void; label: string; closable?: boolean; side?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -55,9 +55,9 @@ export function Sheet({ children, onClose, label, closable = true }: { children:
   }, [closable, onClose]);
   // Direkt an die App gehängt, nicht in eine scrollbare Seite: liegt immer ganz oben und scrollt nicht mit
   return createPortal(
-    <div className="scrim">
+    <div className={`scrim${side ? ' side' : ''}`}>
       <div className="scrim-bg" onClick={closable ? onClose : undefined} />
-      <div className="sheet" ref={ref} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+      <div className={`sheet${side ? ' side' : ''}`} ref={ref} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
         <div className="grip" aria-hidden="true" />
         {closable && onClose && (
           <button className="icon-btn sheet-close" onClick={onClose} aria-label={t('Schließen')}>

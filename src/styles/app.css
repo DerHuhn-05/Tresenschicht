@@ -1738,3 +1738,22 @@ button.pub-stat { cursor: pointer; }
 .cheers-btn { margin-top: 8px; min-height: 44px; gap: 8px; }
 .cheers-btn.is-done { opacity: 1; background: var(--accent-subtle); color: var(--on-accent-subtle); border-color: transparent; }
 .seg-count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--action); color: var(--on-action, #fff); font-size: 12px; line-height: 20px; font-weight: 700; }
+
+/* Kein Zoomen und Doppeltipp-Zoom außer auf der Karte; Seiten federn nicht */
+html, body, #root { touch-action: manipulation; }
+.map, .map * { touch-action: none; }
+.segmented button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Menü als Seitenfläche von links */
+.scrim.side { flex-direction: row; justify-content: flex-start; }
+.sheet.side {
+  width: min(86%, 360px);
+  max-height: none;
+  height: 100%;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  padding: calc(env(safe-area-inset-top) + var(--space-5)) var(--space-5) calc(env(safe-area-inset-bottom) + var(--space-5));
+  animation: side-in 250ms ease-out;
+}
+.sheet.side .grip { display: none; }
+@keyframes side-in { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .sheet.side { animation: none; } }

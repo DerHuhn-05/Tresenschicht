@@ -35,3 +35,13 @@ startReporting((data) => api.reportPerf(data));
 if ('serviceWorker' in navigator && import.meta.env.PROD && location.protocol === 'https:' && !import.meta.env.VITE_SINGLE) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+
+// Kein Zoomen per Zwei-Finger-Geste (iOS ignoriert user-scalable), nur auf der Karte
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, (e) => {
+    if (!(e.target as Element | null)?.closest?.('.map')) e.preventDefault();
+  }, { passive: false });
+}
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1 && !(e.target as Element | null)?.closest?.('.map')) e.preventDefault();
+}, { passive: false });

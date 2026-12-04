@@ -232,7 +232,7 @@ export function MapScreen() {
       </div>
 
       {menu && (
-        <Sheet label={t('Menü')} onClose={() => setMenu(false)}>
+        <Sheet side label={t('Menü')} onClose={() => setMenu(false)}>
           <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Menü')}</h2>
           {/* nach Häufigkeit und Zusammenhang: Sammlung, Beitragen, Einstellungen zuletzt */}
           <h3 className="t-body-strong section-title">{t('Meine Sammlung')}</h3>

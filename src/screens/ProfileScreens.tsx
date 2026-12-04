@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type CheckIn, type CollectionEntry, type PublicProfile } from '../api';
 import { Icon, type IconName } from '../components/Icon';
-import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet } from '../components/ui';
+import { Avatar, Confirm, Empty, Field, Notice, Page, PhotoPicker, Sheet } from '../components/ui';
+import { PhotoTile } from '../components/PhotoTile';
+import { useIncremental } from '../components/LongList';
 import { remove } from '../lib/storage';
 import { shrinkPhoto } from '../lib/image';
 import { isDemo, standalone, useApp, type Route } from '../state/app';
@@ -12,11 +14,10 @@ import { StatsPanel, StatTile } from '../components/Stats';
 import { relativeTime } from '../lib/format';
 import { USERNAME } from './AuthScreens';
 import { NotifyGroup } from './NotificationScreens';
-import { VisitCard } from './CollectionScreens';
 import { LANG, plural, setLang, t, type Lang } from '../lib/i18n';
 import { SkeletonRows, SkeletonStats } from '../components/Skeleton';
 
-function Row({ icon, title, sub, onClick, danger }: { icon: IconName; title: string; sub?: string; onClick: () => void; danger?: boolean }) {
+export function Row({ icon, title, sub, onClick, danger }: { icon: IconName; title: string; sub?: string; onClick: () => void; danger?: boolean }) {
   return (
     <li>
       <button className={`list-row${danger ? ' danger-text' : ''}`} onClick={onClick}>
@@ -63,135 +64,49 @@ function AvatarEdit() {
   );
 }
 
-export function ProfileScreen() {
+/** Einstellungen als Overlay: im Profil und im Menü der Karte */
+export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const app = useApp();
   const u = app.user!;
-  const [entries, setEntries] = useState<CollectionEntry[] | null>(null);
-  const [all, setAll] = useState<CheckIn[]>([]);
   const [ask, setAsk] = useState<'logout' | 'delete' | null>(null);
-
-  useEffect(() => {
-    api.collection().then(setEntries);
-    api.checkIns().then(setAll);
-  }, [app.version]);
-  const recent = all.slice(0, 3);
-  const year = new Date().getFullYear();
-  const thisYear = {
-    visits: all.filter((c) => new Date(c.at).getFullYear() === year).length,
-    newPubs: entries?.filter((e) => new Date(e.firstAt).getFullYear() === year).length ?? 0,
-  };
-  const topCities = Object.entries(
-    (entries ?? []).reduce<Record<string, number>>((m, e) => {
-      if (e.pub.city) m[e.pub.city] = (m[e.pub.city] ?? 0) + 1;
-      return m;
-    }, {})
-  )
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3);
-
-  const regular = entries?.slice().sort((a, b) => b.visits - a.visits)[0];
   const loc = app.location;
   const locText = loc.simulated ? t('Simuliert (Demo)') : { ok: t('Erlaubt, solange die App offen ist'), asking: t('Wird abgefragt'), denied: t('Nicht erlaubt'), unavailable: t('Nicht verfügbar'), off: t('Noch nicht erlaubt') }[loc.status];
-  const [settings, setSettings] = useState(false);
   // aus dem Overlay auf eine Seite: Overlay schließen, Seite öffnen
   const go = (r: Route) => {
-    setSettings(false);
+    onClose();
     app.push(r);
   };
-
+  const cancel = () => {
+    setAsk(null);
+    onClose();
+  };
+  if (ask === 'logout') {
+    return (
+      <Confirm title={t('Abmelden?')} text={t('Deine Kneipen bleiben gespeichert.')} confirm={t('Abmelden')} onCancel={cancel}
+        onConfirm={async () => { await api.signOut(); app.setUser(null); }} />
+    );
+  }
+  if (ask === 'delete') {
+    return (
+      <Confirm
+        title={t('Konto endgültig löschen?')}
+        text={t('Profil, Sammlung, Check-ins, Fotos und Freundschaften werden gelöscht. Das lässt sich nicht rückgängig machen.')}
+        confirm={t('Konto löschen')}
+        danger
+        onCancel={cancel}
+        onConfirm={async () => {
+          try {
+            await api.deleteAccount();
+            app.setUser(null);
+          } catch (e) {
+            app.notify((e as Error).message, 'error');
+          }
+        }}
+      />
+    );
+  }
   return (
-    <div className="screen">
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
-        <div className="row-between" style={{ width: '100%', alignItems: 'flex-start' }}>
-          <AvatarEdit />
-          <div className="row-gap" style={{ gap: 4 }}>
-            <ShareProfile />
-            <button className="icon-btn settings-btn" aria-label={t('Einstellungen')} onClick={() => setSettings(true)}>
-              <Icon name="settings" />
-            </button>
-          </div>
-        </div>
-        <div>
-          <h1 className="t-h1">{u.firstName} {u.lastName}</h1>
-          <p className="muted">@{u.username} · {u.city}</p>
-        </div>
-      </div>
-
-      {!entries ? <div style={{ marginTop: 24 }}><SkeletonStats /></div> : (
-        <section className="section" style={{ marginTop: 24 }}>
-          <StatsPanel entries={entries} />
-          {regular && regular.visits > 1 && (
-            <p className="muted t-secondary" style={{ marginTop: 12 }}>
-              {t('Stammkneipe')}: <span className="accent-text" style={{ fontWeight: 600 }}>{regular.pub.name}</span> {t('mit {n} Check-ins', { n: regular.visits })}
-            </p>
-          )}
-        </section>
-      )}
-
-      {entries && (
-        <section className="section">
-          <h2 className="t-h3 section-title">{year}</h2>
-          <div className="stats stats-2">
-            <StatTile icon="pub" n={thisYear.newPubs} label={t(thisYear.newPubs === 1 ? 'neue Kneipe' : 'neue Kneipen')} />
-            <StatTile icon="checkin" n={thisYear.visits} label={t(thisYear.visits === 1 ? 'Check-in' : 'Check-ins')} />
-          </div>
-          {topCities.length > 0 && (
-            <ul className="list" style={{ marginTop: 12 }} aria-label={t('Meistbesuchte Städte')}>
-              {topCities.map(([city, n]) => (
-                <li key={city} className="list-row" style={{ cursor: 'default' }}>
-                  <Icon name="city" />
-                  <div className="grow"><div className="title">{city}</div></div>
-                  <span className="muted">{plural(n, 'Kneipe', 'Kneipen')}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {entries && (
-        <section className="section">
-          <h2 className="t-h3 section-title">{t('Abzeichen')}</h2>
-          <BadgeGrid badges={badgesOf(entries, all)} />
-        </section>
-      )}
-
-      {recent.length > 0 && (
-        <section className="section">
-          <h2 className="t-h3 section-title">{t('Zuletzt')}</h2>
-          {recent.map((c) => <VisitCard key={c.id} c={c} own />)}
-        </section>
-      )}
-
-      <button className="btn btn-secondary btn-block" style={{ marginTop: 32 }} onClick={() => setSettings(true)}>
-        <Icon name="settings" size={20} /> {t('Einstellungen')}
-      </button>
-
-      <p className="t-legal muted" style={{ marginTop: 32 }}>{t('Kartendaten')} © OpenStreetMap contributors (ODbL). Tresenschicht.</p>
-
-      {ask === 'logout' && (
-        <Confirm title={t('Abmelden?')} text={t('Deine Kneipen bleiben gespeichert.')} confirm={t('Abmelden')} onCancel={() => setAsk(null)}
-          onConfirm={async () => { await api.signOut(); app.setUser(null); }} />
-      )}
-      {ask === 'delete' && (
-        <Confirm
-          title={t('Konto endgültig löschen?')}
-          text={t('Profil, Sammlung, Check-ins, Fotos und Freundschaften werden gelöscht. Das lässt sich nicht rückgängig machen.')}
-          confirm={t('Konto löschen')}
-          danger
-          onCancel={() => setAsk(null)}
-          onConfirm={async () => {
-            try {
-              await api.deleteAccount();
-              app.setUser(null);
-            } catch (e) {
-              app.notify((e as Error).message, 'error');
-            }
-          }}
-        />
-      )}
-      {settings && (
-        <Sheet label={t('Einstellungen')} onClose={() => setSettings(false)}>
+    <Sheet label={t('Einstellungen')} onClose={onClose}>
           <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Einstellungen')}</h2>
           <div className="settings">
             <section>
@@ -237,7 +152,7 @@ export function ProfileScreen() {
                     icon="location"
                     title={loc.simulated ? t('Echten Standort nutzen') : t('Standort simulieren')}
                     sub={loc.simulated ? t('Fragt dein Gerät nach dem Standort') : t('Standort auf der Karte setzen')}
-                    onClick={() => { setSettings(false); app.useRealLocation(loc.simulated); }}
+                    onClick={() => { onClose(); app.useRealLocation(loc.simulated); }}
                   />
                   <Row
                     icon="delete"
@@ -255,13 +170,132 @@ export function ProfileScreen() {
 
             <section style={{ marginTop: 24 }}>
               <ul className="list">
-                <Row icon="logout" title={t('Abmelden')} onClick={() => { setSettings(false); setAsk('logout'); }} />
-                <Row icon="delete" title={t('Konto löschen')} onClick={() => { setSettings(false); setAsk('delete'); }} danger />
+                <Row icon="logout" title={t('Abmelden')} onClick={() => setAsk('logout')} />
+                <Row icon="delete" title={t('Konto löschen')} onClick={() => setAsk('delete')} danger />
               </ul>
             </section>
           </div>
         </Sheet>
+  );
+}
+
+/** Statistik: Kennzahlen, Jahr, Städte, Abzeichen */
+export function StatsScreen() {
+  const app = useApp();
+  const [entries, setEntries] = useState<CollectionEntry[] | null>(null);
+  const [all, setAll] = useState<CheckIn[]>([]);
+  useEffect(() => {
+    api.collection().then(setEntries).catch(() => setEntries([]));
+    api.checkIns().then(setAll).catch(() => {});
+  }, [app.version]);
+  const year = new Date().getFullYear();
+  const thisYear = {
+    visits: all.filter((c) => new Date(c.at).getFullYear() === year).length,
+    newPubs: entries?.filter((e) => new Date(e.firstAt).getFullYear() === year).length ?? 0,
+  };
+  const topCities = Object.entries(
+    (entries ?? []).reduce<Record<string, number>>((m, e) => {
+      if (e.pub.city) m[e.pub.city] = (m[e.pub.city] ?? 0) + 1;
+      return m;
+    }, {})
+  )
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+  const regular = entries?.slice().sort((a, b) => b.visits - a.visits)[0];
+  return (
+    <Page onBack={app.pop} title={t('Statistik')}>
+      {!entries ? <div style={{ marginTop: 0 }}><SkeletonStats /></div> : (
+        <section className="section" style={{ marginTop: 24 }}>
+          <StatsPanel entries={entries} />
+          {regular && regular.visits > 1 && (
+            <p className="muted t-secondary" style={{ marginTop: 12 }}>
+              {t('Stammkneipe')}: <span className="accent-text" style={{ fontWeight: 600 }}>{regular.pub.name}</span> {t('mit {n} Check-ins', { n: regular.visits })}
+            </p>
+          )}
+        </section>
       )}
+
+      {entries && (
+        <section className="section">
+          <h2 className="t-h3 section-title">{year}</h2>
+          <div className="stats stats-2">
+            <StatTile icon="pub" n={thisYear.newPubs} label={t(thisYear.newPubs === 1 ? 'neue Kneipe' : 'neue Kneipen')} />
+            <StatTile icon="checkin" n={thisYear.visits} label={t(thisYear.visits === 1 ? 'Check-in' : 'Check-ins')} />
+          </div>
+          {topCities.length > 0 && (
+            <ul className="list" style={{ marginTop: 12 }} aria-label={t('Meistbesuchte Städte')}>
+              {topCities.map(([city, n]) => (
+                <li key={city} className="list-row" style={{ cursor: 'default' }}>
+                  <Icon name="city" />
+                  <div className="grow"><div className="title">{city}</div></div>
+                  <span className="muted">{plural(n, 'Kneipe', 'Kneipen')}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {entries && (
+        <section className="section">
+          <h2 className="t-h3 section-title">{t('Abzeichen')}</h2>
+          <BadgeGrid badges={badgesOf(entries, all)} />
+        </section>
+      )}
+
+    </Page>
+  );
+}
+
+export function ProfileScreen() {
+  const app = useApp();
+  const u = app.user!;
+  const [all, setAll] = useState<CheckIn[] | null>(null);
+  const [settings, setSettings] = useState(false);
+  useEffect(() => {
+    api.checkIns().then(setAll).catch(() => setAll([]));
+  }, [app.version]);
+  const { visible, more } = useIncremental(all ?? []);
+
+  return (
+    <div className="screen">
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
+        <div className="row-between" style={{ width: '100%', alignItems: 'flex-start' }}>
+          <AvatarEdit />
+          <div className="row-gap" style={{ gap: 4 }}>
+            <ShareProfile />
+            <button className="icon-btn settings-btn" aria-label={t('Einstellungen')} onClick={() => setSettings(true)}>
+              <Icon name="settings" />
+            </button>
+          </div>
+        </div>
+        <div>
+          <h1 className="t-h1">{u.firstName} {u.lastName}</h1>
+          <p className="muted">@{u.username} · {u.city}</p>
+        </div>
+      </div>
+
+      <section className="section" style={{ marginTop: 24 }}>
+        <h2 className="t-h3 section-title">{t('Mein Feed')}</h2>
+        {!all ? <div className="photo-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="photo-tile skeleton" />)}</div> : all.length === 0 ? (
+          <Empty icon="photo" title={t('Noch nichts gepostet')} text={t('Deine Check-ins erscheinen hier, mit Foto, wenn du eins dazu postest.')} />
+        ) : (
+          <>
+            <ul className="photo-grid">
+              {visible.map((c) => (
+                <li key={c.id}>
+                  <PhotoTile c={c} onClick={() => app.push({ kind: 'details', checkinId: c.id })} />
+                </li>
+              ))}
+            </ul>
+            {more}
+          </>
+        )}
+      </section>
+
+      <p className="t-legal muted" style={{ marginTop: 32 }}>{t('Kartendaten')} © OpenStreetMap contributors (ODbL). Tresenschicht.</p>
+
+      {settings && <SettingsSheet onClose={() => setSettings(false)} />}
     </div>
   );
 }

@@ -71,7 +71,8 @@ export function CollectionView({ entries, userId, own }: { entries: CollectionEn
   );
 }
 
-export function CollectionScreen() {
+/** Meine Kneipen. `embedded`: als Seite aus dem Menü (die Kopfzeile bringt die Seite mit). */
+export function CollectionScreen({ embedded = false }: { embedded?: boolean }) {
   const app = useApp();
   const [entries, setEntries] = useState<CollectionEntry[] | null>(null);
   const [saved, setSaved] = useState<Pub[] | null>(null);
@@ -84,9 +85,9 @@ export function CollectionScreen() {
   const visited = new Set(entries?.map((e) => e.pub.id));
 
   return (
-    <div className="screen">
-      <div className="row-between page-title">
-        <h1 className="t-display">{t('Meine Kneipen')}</h1>
+    <div className={embedded ? undefined : 'screen'}>
+      <div className={`row-between${embedded ? '' : ' page-title'}`} style={embedded ? { marginBottom: 16 } : undefined}>
+        {embedded ? <span /> : <h1 className="t-display">{t('Meine Kneipen')}</h1>}
         {/* ohne Check-in noch gesperrt */}
         <button
           className="btn btn-secondary"

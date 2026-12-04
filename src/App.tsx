@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api } from './api';
 import { Icon, type IconName } from './components/Icon';
-import { Toast } from './components/ui';
+import { Page, Toast } from './components/ui';
 import { AuthFlow, LocationOnboarding, SetNewPassword } from './screens/AuthScreens';
 import { CheckInFlow } from './screens/CheckInFlow';
 import { CollectionMapScreen, CollectionScreen, DetailsScreen, VisitsScreen } from './screens/CollectionScreens';
 import { FriendsScreen, UserProfile } from './screens/FriendScreens';
 import { MapScreen } from './screens/MapScreen';
-import { BlockedUsers, EditProfile, LocationHelp, PrivacyScreen, ProfileScreen } from './screens/ProfileScreens';
+import { BlockedUsers, EditProfile, LocationHelp, PrivacyScreen, ProfileScreen, StatsScreen } from './screens/ProfileScreens';
 import { AddPub, PubDetail, SearchScreen } from './screens/PubScreens';
 import { AdminScreen } from './screens/AdminScreen';
 import { Datenschutz, Impressum } from './screens/LegalScreens';
@@ -22,7 +22,6 @@ import { clearSharedProfile, pendingSharedProfile } from './lib/share';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'map', label: t('Karte'), icon: 'map' },
-  { id: 'collection', label: t('Check-ins'), icon: 'collection' },
   { id: 'friends', label: t('Freunde'), icon: 'friends' },
   { id: 'profile', label: t('Profil'), icon: 'profile' },
 ];
@@ -35,6 +34,8 @@ function RouteView({ r }: { r: Route }) {
     case 'addPub': return <AddPub pos={r.pos} />;
     case 'details': return <DetailsScreen checkinId={r.checkinId} />;
     case 'visits': return <VisitsScreen pubId={r.pubId} userId={r.userId} />;
+    case 'collection': return <Page onBack={app.pop} title={t('Meine Kneipen')}><CollectionScreen embedded /></Page>;
+    case 'stats': return <StatsScreen />;
     case 'collectionMap': return <CollectionMapScreen />;
     case 'user': return <UserProfile id={r.id} shared={r.shared} />;
     case 'review': return <AdminScreen />;
@@ -173,7 +174,6 @@ export function App() {
     body = (
       <>
         {app.tab === 'map' && <MapScreen />}
-        {app.tab === 'collection' && <CollectionScreen />}
         {app.tab === 'friends' && <FriendsScreen />}
         {app.tab === 'profile' && <ProfileScreen />}
         <nav className="tabbar" aria-label={t('Hauptnavigation')} style={{ '--i': TABS.findIndex((x) => x.id === app.tab) } as CSSProperties}>

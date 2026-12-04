@@ -10,6 +10,7 @@ import { countdown, formatDistance, PUB_TYPE_LABEL } from '../lib/format';
 import { distanceM, zoomForRadius } from '../lib/geo';
 import { isDemo, standalone, useApp, useNow } from '../state/app';
 import { t } from '../lib/i18n';
+import { Row, SettingsSheet } from './ProfileScreens';
 
 /** Umkreis beim Start der Karte */
 const START_RADIUS_M = 300;
@@ -23,6 +24,8 @@ export function MapScreen() {
   const [selected, setSelected] = useState<Pub | null>(null);
   const [view, setView] = useState<'map' | 'list'>('map');
   const [placing, setPlacing] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [settings, setSettings] = useState(false);
   const [lockSheet, setLockSheet] = useState(false);
   const [center, setCenter] = useState(location.pos);
   const now = useNow(!!lockedUntil);
@@ -139,6 +142,9 @@ export function MapScreen() {
 
       <div className="map-top">
         <div className="row-gap" style={{ flexWrap: 'nowrap' }}>
+          <button className="fab menu-btn" aria-label={t('Menü')} aria-haspopup="dialog" onClick={() => setMenu(true)}>
+            <Icon name="menu" />
+          </button>
           <button className="map-search" onClick={() => app.push({ kind: 'search' })}>
             <Icon name="search" />
             <span>{t('Kneipe oder Stadt suchen')}</span>
@@ -217,6 +223,18 @@ export function MapScreen() {
           </div>
         )}
       </div>
+
+      {menu && (
+        <Sheet label={t('Menü')} onClose={() => setMenu(false)}>
+          <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Menü')}</h2>
+          <ul className="list">
+            <Row icon="stats" title={t('Statistik')} sub={t('Kneipen, Städte, Länder, Abzeichen')} onClick={() => { setMenu(false); app.push({ kind: 'stats' }); }} />
+            <Row icon="collection" title={t('Meine Check-ins')} sub={t('Alle Kneipen, in denen du warst')} onClick={() => { setMenu(false); app.push({ kind: 'collection' }); }} />
+            <Row icon="settings" title={t('Einstellungen')} sub={t('Sprache, Mitteilungen, Konto')} onClick={() => { setMenu(false); setSettings(true); }} />
+          </ul>
+        </Sheet>
+      )}
+      {settings && <SettingsSheet onClose={() => setSettings(false)} />}
 
       {selected && view === 'map' && (
         <div className="preview-card" role="region" aria-label={t('Kneipe {name}', { name: selected.name })}>

@@ -237,9 +237,9 @@ export function MapScreen() {
           {/* nach Häufigkeit und Zusammenhang: Sammlung, Beitragen, Einstellungen zuletzt */}
           <h3 className="t-body-strong section-title">{t('Meine Sammlung')}</h3>
           <ul className="list">
-            <Row icon="collection" title={t('Meine Check-ins')} sub={t('Alle Kneipen, in denen du warst')} onClick={() => { setMenu(false); app.push({ kind: 'collection' }); }} />
-            <Row icon="stats" title={t('Statistik')} sub={t('Kneipen, Städte, Länder')} onClick={() => { setMenu(false); app.push({ kind: 'stats' }); }} />
-            <Row icon="badge" title={t('Abzeichen')} sub={t('Was du schon geschafft hast')} onClick={() => { setMenu(false); app.push({ kind: 'badges' }); }} />
+            <Row icon="collection" title={t('Meine Check-ins')} onClick={() => { setMenu(false); app.push({ kind: 'collection' }); }} />
+            <Row icon="stats" title={t('Statistik')} onClick={() => { setMenu(false); app.push({ kind: 'stats' }); }} />
+            <Row icon="badge" title={t('Abzeichen')} onClick={() => { setMenu(false); app.push({ kind: 'badges' }); }} />
           </ul>
           <h3 className="t-body-strong section-title" style={{ marginTop: 20 }}>{t('Mitmachen')}</h3>
           <ul className="list">
@@ -249,13 +249,13 @@ export function MapScreen() {
             <>
               <h3 className="t-body-strong section-title" style={{ marginTop: 20 }}>{t('Admin')}</h3>
               <ul className="list">
-                <Row icon="flag" title={t('Kneipen genehmigen')} sub={openReq ? t('{n} offen', { n: openReq }) : t('Anfragen und Meldungen')} onClick={() => { setMenu(false); app.push({ kind: 'review' }); }} />
-                <Row icon="friends" title={t('Nutzer')} sub={t('Sperren oder löschen')} onClick={() => { setMenu(false); app.push({ kind: 'adminUsers' }); }} />
+                <Row icon="flag" title={t('Kneipen genehmigen')} sub={openReq ? t('{n} offen', { n: openReq }) : undefined} onClick={() => { setMenu(false); app.push({ kind: 'review' }); }} />
+                <Row icon="friends" title={t('Nutzer')} onClick={() => { setMenu(false); app.push({ kind: 'adminUsers' }); }} />
               </ul>
             </>
           )}
           <ul className="list" style={{ marginTop: 20 }}>
-            <Row icon="settings" title={t('Einstellungen')} sub={t('Sprache, Mitteilungen, Konto')} onClick={() => { setMenu(false); setSettings(true); }} />
+            <Row icon="settings" title={t('Einstellungen')} onClick={() => { setMenu(false); setSettings(true); }} />
           </ul>
         </Sheet>
       )}

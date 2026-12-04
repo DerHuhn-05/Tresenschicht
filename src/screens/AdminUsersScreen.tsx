@@ -85,7 +85,6 @@ export function AdminUsersScreen() {
   return (
     <Page onBack={app.pop} title={t('Nutzer')} subtle>
       <h1 className="t-h2">{t('Nutzer')}</h1>
-      <p className="muted t-secondary" style={{ marginTop: 4 }}>{t('Konten ansehen, sperren oder löschen.')}</p>
       <div className="input-icon" style={{ marginTop: 16 }}>
         <Icon name="search" />
         <input className="input" type="search" placeholder={t('Benutzername oder Name suchen')} aria-label={t('Nutzer suchen')} value={q} onChange={(e) => setQ(e.target.value)} autoCapitalize="none" autoCorrect="off" />

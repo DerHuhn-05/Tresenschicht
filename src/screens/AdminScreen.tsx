@@ -88,7 +88,6 @@ export function AdminScreen() {
   return (
     <Page onBack={app.pop} title={t('Kneipen genehmigen')} subtle>
       <h1 className="t-h2">{t('Kneipen genehmigen')}</h1>
-      <p className="muted t-secondary" style={{ marginTop: 4 }}>{t('Anfragen zu Kneipen und gemeldete Beiträge. Deine eigenen Änderungen gelten sofort.')}</p>
 
       <div className="segmented" role="tablist" aria-label={t('Ansicht')} style={{ marginTop: 16 }}>
         {(['offen', 'erledigt', 'meldungen'] as View[]).map((v) => (

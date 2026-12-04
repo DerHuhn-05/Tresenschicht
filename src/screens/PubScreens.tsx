@@ -712,7 +712,6 @@ export function AddPub({ pos }: { pos?: LatLon }) {
               </button>
             ))}
           </div>
-          <p className="field-hint">{t('Clubs kommen erst in einer späteren Version.')}</p>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="addr">{t('Adresse')}</label>
@@ -815,7 +814,7 @@ export function AddPub({ pos }: { pos?: LatLon }) {
         {city.trim() && !manualCity ? (
           <p className="addr-state ok" style={{ marginBottom: 16 }}><Icon name="city" size={16} />{t('Stadt: {city}', { city: city.trim() })}</p>
         ) : (
-          <Field label={t('Stadt')} hint={t('Konnten wir nicht aus der Adresse ableiten.')}>{(id) => <input id={id} className="input" value={city} onChange={(e) => { typed.current = true; setManualCity(true); setCity(e.target.value); }} required maxLength={60} autoComplete="address-level2" />}</Field>
+          <Field label={t('Stadt')}>{(id) => <input id={id} className="input" value={city} onChange={(e) => { typed.current = true; setManualCity(true); setCity(e.target.value); }} required maxLength={60} autoComplete="address-level2" />}</Field>
         )}
         <div className="field">
           <span className="field-label">{t('Foto von außen (optional)')}</span>

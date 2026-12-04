@@ -126,9 +126,9 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             <section style={{ marginTop: 24 }}>
               <h3 className="t-body-strong section-title">{t('Konto')}</h3>
               <ul className="list">
-                <Row icon="edit" title={t('Profil bearbeiten')} sub={t('Name, Benutzername, Stadt, Profilbild')} onClick={() => go({ kind: 'editProfile' })} />
+                <Row icon="edit" title={t('Profil bearbeiten')} onClick={() => go({ kind: 'editProfile' })} />
                 <Row icon="location" title={t('Standort')} sub={locText} onClick={() => go({ kind: 'locationHelp' })} />
-                <Row icon="lock" title={t('Privatsphäre und Datenschutz')} sub={t('Dein Profil ist privat')} onClick={() => go({ kind: 'privacy' })} />
+                <Row icon="lock" title={t('Privatsphäre und Datenschutz')} onClick={() => go({ kind: 'privacy' })} />
                 <Row icon="close" title={t('Gesperrte Nutzer')} onClick={() => go({ kind: 'blocked' })} />
               </ul>
             </section>
@@ -136,7 +136,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             <section style={{ marginTop: 24 }}>
               <h3 className="t-body-strong section-title">{t('Hilfe und Rechtliches')}</h3>
               <ul className="list">
-                <Row icon="mail" title={t('Hilfe und Kontakt')} sub={t('Fragen, Probleme, Feedback')} onClick={() => go({ kind: 'help' })} />
+                <Row icon="mail" title={t('Hilfe und Kontakt')} onClick={() => go({ kind: 'help' })} />
                 <Row icon="info" title={t('Datenschutzerklärung')} onClick={() => go({ kind: 'datenschutz' })} />
                 <Row icon="info" title={t('Impressum')} onClick={() => go({ kind: 'impressum' })} />
               </ul>
@@ -362,7 +362,7 @@ export function EditProfile() {
         <Field label={t('Vorname')}>{(id) => <input id={id} className="input" value={firstName} onChange={(e) => setFirst(e.target.value)} required autoComplete="given-name" />}</Field>
         <Field label={t('Nachname')}>{(id) => <input id={id} className="input" value={lastName} onChange={(e) => setLast(e.target.value)} required autoComplete="family-name" />}</Field>
         <Field label={t('Stadt')}>{(id) => <input id={id} className="input" value={city} onChange={(e) => setCity(e.target.value)} required autoComplete="address-level2" />}</Field>
-        <Field label={t('Benutzername')} hint={t('Unter diesem Namen finden dich Freunde.')} error={nameError} ok={changed && free ? t('Frei.') : null}>
+        <Field label={t('Benutzername')} error={nameError} ok={changed && free ? t('Frei.') : null}>
           {(id, d) => <input id={id} aria-describedby={d} aria-invalid={!!nameError} className="input" value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="username" />}
         </Field>
         <button className="btn btn-primary btn-block" style={{ marginTop: 32 }} disabled={saving || !!nameError || (changed && free !== true)}>{saving ? t('Wird gespeichert …') : t('Speichern')}</button>

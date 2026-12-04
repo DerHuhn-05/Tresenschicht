@@ -711,4 +711,8 @@ export const EN: Record<string, string> = {
   "Bitte dreh dein Gerät ins Hochformat.": "Please rotate your device to portrait.",
   "Stadt: {city}": "City: {city}",
   "Konnten wir nicht aus der Adresse ableiten.": "We couldn't work this out from the address.",
+  "Verlauf leeren": "Clear history",
+  "Verlauf leeren?": "Clear history?",
+  "Alle entschiedenen Anfragen und erledigten Meldungen werden endgültig gelöscht. Offene bleiben.": "All decided requests and resolved reports will be permanently deleted. Open ones stay.",
+  "{n} Einträge gelöscht.": "{n} entries deleted.",
 };

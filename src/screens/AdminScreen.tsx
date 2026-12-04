@@ -3,7 +3,7 @@ import { ADMIN_PAGE, api, type AdminCounts, type PubEdit, type ReportItem } from
 import { Icon } from '../components/Icon';
 import { Sentinel } from '../components/LongList';
 import { SkeletonFeed } from '../components/Skeleton';
-import { Empty, Page } from '../components/ui';
+import { Confirm, Empty, Page } from '../components/ui';
 import { formatDate, PUB_TYPE_LABEL, relativeTime } from '../lib/format';
 import { t } from '../lib/i18n';
 import { useApp } from '../state/app';
@@ -27,6 +27,7 @@ export function AdminScreen() {
   const [counts, setCounts] = useState<AdminCounts | null>(null);
   const [reports, setReports] = useState<ReportItem[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [clearAsk, setClearAsk] = useState(false);
 
   const loadCounts = () => api.adminCounts().then(setCounts).catch(() => {});
   const load = () => {
@@ -131,11 +132,36 @@ export function AdminScreen() {
           <Empty icon="success" title={view === 'offen' ? t('Nichts zu prüfen.') : t('Noch nichts erledigt.')} text={view === 'offen' ? t('Neue Anfragen erscheinen hier und kommen als Mitteilung.') : t('Hier stehen die letzten 5 entschiedenen Anfragen. Ältere werden automatisch gelöscht.')} />
         ) : (
           <>
+            {view === 'erledigt' && (
+              <button className="btn btn-secondary btn-block" style={{ marginBottom: 16 }} onClick={() => setClearAsk(true)}>
+                <Icon name="close" size={20} />{t('Verlauf leeren')}
+              </button>
+            )}
             {items.map((e) => <EditCard key={e.id} e={e} busy={busy === e.id} onDecide={view === 'offen' ? (a) => decide(e, a) : undefined} />)}
             <Sentinel onVisible={more} active={!end} />
           </>
         )}
       </div>
+      {clearAsk && (
+        <Confirm
+          title={t('Verlauf leeren?')}
+          text={t('Alle entschiedenen Anfragen und erledigten Meldungen werden endgültig gelöscht. Offene bleiben.')}
+          confirm={t('Verlauf leeren')}
+          danger
+          onCancel={() => setClearAsk(false)}
+          onConfirm={async () => {
+            setClearAsk(false);
+            try {
+              const n = await api.adminClearHistory();
+              app.notify(t('{n} Einträge gelöscht.', { n }), 'success');
+              load();
+              loadCounts();
+            } catch (e) {
+              app.notify((e as Error).message, 'error');
+            }
+          }}
+        />
+      )}
     </Page>
   );
 }

@@ -126,6 +126,22 @@ begin
 end;
 $$;
 
+-- Verlauf leeren: alle entschiedenen Anfragen und erledigten Meldungen löschen (offene bleiben), damit die Tabellen nicht ständig wachsen
+create or replace function public.admin_clear_history() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer; m integer;
+begin
+  if not is_admin() then raise exception 'Nur für Admins.' using errcode = '42501'; end if;
+  delete from pub_edits where status <> 'offen';
+  get diagnostics n = row_count;
+  delete from reports where status <> 'offen';
+  get diagnostics m = row_count;
+  return n + m;
+end;
+$$;
+revoke all on function public.admin_clear_history() from public, anon;
+grant execute on function public.admin_clear_history() to authenticated;
+
 revoke all on function public.admin_users(text, timestamptz) from public, anon;
 revoke all on function public.admin_set_ban(uuid, boolean) from public, anon;
 revoke all on function public.admin_delete_user(uuid) from public, anon;

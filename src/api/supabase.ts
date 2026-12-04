@@ -400,6 +400,10 @@ export class SupabaseApi implements Api {
     must(await this.sb.rpc('admin_set_ban', { p_user: id, p_ban: ban }));
   }
 
+  async adminClearHistory() {
+    return Number(must(await this.sb.rpc('admin_clear_history')) ?? 0);
+  }
+
   async adminDeleteUser(id: string) {
     must(await this.sb.rpc('admin_delete_user', { p_user: id }));
   }

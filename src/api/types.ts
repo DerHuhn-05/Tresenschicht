@@ -372,6 +372,8 @@ export interface Api {
   adminUsers(q: { query?: string; before?: string }): Promise<AdminUser[]>;
   adminSetBan(id: string, ban: boolean): Promise<void>;
   adminDeleteUser(id: string): Promise<void>;
+  /** nur Admins: erledigte Anfragen und Meldungen löschen; liefert die Anzahl */
+  adminClearHistory(): Promise<number>;
   /** eigener noch offener Vorschlag zu dieser Kneipe (der neueste ersetzt jeweils den alten) */
   myOpenEdit(pubId: string, kind: 'aenderung' | 'geschlossen'): Promise<PubEdit['proposal'] | null>;
   /** erledigte Vorschläge nach 90 Tagen löschen */

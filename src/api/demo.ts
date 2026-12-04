@@ -444,6 +444,14 @@ export class DemoApi implements Api {
     await this.wait(null);
   }
 
+  async adminClearHistory() {
+    if (!this.me().isAdmin) throw new Error(t('Nur für die Prüfung freigeschaltete Konten.'));
+    const n = this.db.edits.filter((e) => e.status !== 'offen').length;
+    this.db.edits = this.db.edits.filter((e) => e.status === 'offen');
+    this.commit();
+    return this.wait(n);
+  }
+
   async adminDeleteUser(id: string) {
     this.adminTarget(id);
     this.db.checkins = this.db.checkins.filter((c) => c.userId !== id);

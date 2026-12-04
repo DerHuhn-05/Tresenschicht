@@ -47,7 +47,6 @@ export function PubDetail({ id }: { id: string }) {
   const [deleteAsk, setDeleteAsk] = useState(false);
   const [saved, setSaved] = useState(false);
   const [friends, setFriends] = useState<FriendAtPub[]>([]);
-  const [friendsSheet, setFriendsSheet] = useState(false);
 
   // Rangliste dieser Kneipe: du und deine Freunde, meiste Check-ins zuerst (mehr sehen Datenschutz und Zugriffsregeln nicht vor)
   const ranking = useMemo(() => {
@@ -96,11 +95,11 @@ export function PubDetail({ id }: { id: string }) {
           <span className="l">{nobreak(t(visits.length === 1 ? 'Dein Check-in' : 'Deine Check-ins'))}</span>
         </div>
         {friends.length > 0 ? (
-          <button className="pub-stat" onClick={() => setFriendsSheet(true)} aria-label={t('{n} Freunde waren hier. Liste zeigen', { n: friends.length })}>
+          <div className="pub-stat">
             <Icon name="friends" size={20} />
             <span className="n">{friends.length}</span>
             <span className="l">{t(friends.length === 1 ? 'Freund war hier' : 'Freunde waren hier')}</span>
-          </button>
+          </div>
         ) : (
           <div className="pub-stat">
             <Icon name="friends" size={20} muted />
@@ -111,14 +110,23 @@ export function PubDetail({ id }: { id: string }) {
       </div>
 
       {ranking.length > 1 || (ranking.length === 1 && !ranking[0].self) ? (
-        <button className="leader-card" onClick={() => setFriendsSheet(true)} aria-label={t('Rangliste dieser Kneipe zeigen')}>
-          <span className="leader-crown" aria-hidden="true"><Icon name="badge" size={26} /></span>
-          <span className="grow">
-            <span className="t-caption muted">{t('Spitzenreiter hier')}</span>
-            <span className="t-body-strong">{ranking[0].self ? t('Du') : ranking[0].user.firstName ? `${ranking[0].user.firstName} ${ranking[0].user.lastName ?? ''}`.trim() : `@${ranking[0].user.username}`}</span>
-          </span>
-          <span className="regular-n">{ranking[0].visits}<small>{t('Check-ins')}</small></span>
-        </button>
+        <section className="section" aria-label={t('Rangliste')}>
+          <h2 className="t-h3 section-title">{t('Rangliste')}</h2>
+          <ul className="list">
+            {ranking.slice(0, 10).map((f, i) => (
+              <li key={f.user.id}>
+                <button className="list-row" onClick={() => !f.self && app.push({ kind: 'user', id: f.user.id })} style={f.self ? { cursor: 'default' } : undefined}>
+                  <span className={`rank-no${i === 0 ? ' first' : ''}`} aria-label={t('Platz {n}', { n: i + 1 })}>{i + 1}</span>
+                  <Avatar url={f.user.avatarUrl} name={f.user.username} size="sm" />
+                  <div className="grow">
+                    <div className="title">{f.self ? t('Du') : f.user.firstName ? `${f.user.firstName} ${f.user.lastName ?? ''}`.trim() : `@${f.user.username}`}</div>
+                    <div className="sub">{plural(f.visits, 'Check-in', 'Check-ins')} · {relativeTime(f.lastAt)}</div>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <dl className="info-rows">
@@ -299,25 +307,6 @@ export function PubDetail({ id }: { id: string }) {
             }
           }}
         />
-      )}
-      {friendsSheet && (
-        <Sheet label={t('Rangliste')} onClose={() => setFriendsSheet(false)}>
-          <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Rangliste')}</h2>
-          <ul className="list">
-            {ranking.map((f, i) => (
-              <li key={f.user.id}>
-                <button className="list-row" onClick={() => { setFriendsSheet(false); if (!f.self) app.push({ kind: 'user', id: f.user.id }); }}>
-                  <span className={`rank-no${i === 0 ? ' first' : ''}`} aria-label={t('Platz {n}', { n: i + 1 })}>{i + 1}</span>
-                  <Avatar url={f.user.avatarUrl} name={f.user.username} size="sm" />
-                  <div className="grow">
-                    <div className="title">{f.self ? t('Du') : f.user.firstName ? `${f.user.firstName} ${f.user.lastName ?? ''}`.trim() : `@${f.user.username}`}</div>
-                    <div className="sub">{plural(f.visits, 'Check-in', 'Check-ins')} · {relativeTime(f.lastAt)}</div>
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Sheet>
       )}
       {closedAsk && (
         <Confirm

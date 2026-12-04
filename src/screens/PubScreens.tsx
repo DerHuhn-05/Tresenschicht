@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, type CheckIn, type FriendAtPub, type Pub, type PubCategory, type PubFeature, type PubType } from '../api';
 import { Icon, type IconName } from '../components/Icon';
 import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet } from '../components/ui';
-import { formatDate, formatDistance, plural, PUB_TYPE_LABEL, relativeTime } from '../lib/format';
+import { formatDate, formatDistance, plural, PUB_TYPE_LABEL, relativeTime, routeLinks } from '../lib/format';
 import { distanceM, type LatLon } from '../lib/geo';
 import { GPS_ALLOWANCE_M, MAX_ACCURACY_M, RADIUS_M, REFUSAL_TEXT } from '../lib/rules';
 import { PubMap, type PubMapHandle } from '../map/LazyMap';
@@ -43,6 +43,7 @@ export function PubDetail({ id }: { id: string }) {
   const [edit, setEdit] = useState(false);
   const [closedAsk, setClosedAsk] = useState(false);
   const [adminEdit, setAdminEdit] = useState(false);
+  const [routeSheet, setRouteSheet] = useState(false);
   const [deleteAsk, setDeleteAsk] = useState(false);
   const [saved, setSaved] = useState(false);
   const [friends, setFriends] = useState<FriendAtPub[]>([]);
@@ -149,6 +150,10 @@ export function PubDetail({ id }: { id: string }) {
           </button>
         )}
         {!near && <p className="t-caption muted">{t('Einchecken geht vor Ort, wenn du höchstens {n} m entfernt bist.', { n: RADIUS_M })}</p>}
+        <button className="btn btn-secondary btn-block" onClick={() => setRouteSheet(true)}>
+          <Icon name="route" />
+          {t('Route')}
+        </button>
         <button
           className="btn btn-secondary btn-block"
           aria-pressed={saved}
@@ -235,6 +240,23 @@ export function PubDetail({ id }: { id: string }) {
         {t('Quelle')}: {pub.source === 'osm' ? '© OpenStreetMap contributors' : t('von Nutzern eingetragen')}
       </p>
 
+      {routeSheet && (
+        <Sheet label={t('Route zu {name}', { name: pub.name })} onClose={() => setRouteSheet(false)}>
+          <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 4 }}>{t('Route planen')}</h2>
+          <p className="muted t-secondary" style={{ marginBottom: 16 }}>{t('Öffnet die Karten-App. Sie nimmt deinen Standort als Start. Wir geben ihn nicht weiter.')}</p>
+          <ul className="list">
+            {([['apple', t('Apple Karten')], ['google', 'Google Maps'], ['osm', 'OpenStreetMap']] as const).map(([k, label]) => (
+              <li key={k}>
+                <a className="list-row" href={routeLinks(pub)[k]} target="_blank" rel="noreferrer" onClick={() => setRouteSheet(false)}>
+                  <Icon name="route" />
+                  <div className="grow"><div className="title">{label}</div></div>
+                  <span className="chev"><Icon name="chevron-right" /></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
       {edit && <EditPub pub={pub} onClose={() => setEdit(false)} />}
       {adminEdit && <AdminEditPub pub={pub} onClose={() => setAdminEdit(false)} onSaved={(p) => { setPub(p); app.bump(); }} />}
       {deleteAsk && (

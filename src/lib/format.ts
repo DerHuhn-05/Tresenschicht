@@ -39,3 +39,13 @@ export function ageFrom(birthDate: string, now = new Date()): number {
 }
 
 export { plural } from './i18n';
+
+/** Routenlinks zur Kneipe. Der Start fehlt absichtlich: die Karten-App nimmt deinen Standort selbst, die Tresenschicht gibt ihn nicht weiter. */
+export function routeLinks(p: { lat: number; lon: number; name: string }) {
+  const ll = `${p.lat},${p.lon}`;
+  return {
+    apple: `https://maps.apple.com/?daddr=${ll}&q=${encodeURIComponent(p.name)}`,
+    google: `https://www.google.com/maps/dir/?api=1&destination=${ll}`,
+    osm: `https://www.openstreetmap.org/directions?to=${ll.replace(',', '%2C')}`,
+  };
+}

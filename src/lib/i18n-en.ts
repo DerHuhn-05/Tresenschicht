@@ -639,4 +639,9 @@ export const EN: Record<string, string> = {
   "Sobald du Freunde hast, siehst du hier, wer die meisten hat.": "Once you have friends, you'll see here who has the most.",
   "Platz {n}": "Place {n}",
   "Du": "You",
+  "Route": "Directions",
+  "Route zu {name}": "Directions to {name}",
+  "Route planen": "Plan a route",
+  "Öffnet die Karten-App. Sie nimmt deinen Standort als Start. Wir geben ihn nicht weiter.": "Opens your maps app, which uses your location as the start. We don't pass it on.",
+  "Apple Karten": "Apple Maps",
 };

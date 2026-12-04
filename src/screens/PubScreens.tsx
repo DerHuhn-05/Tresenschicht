@@ -113,7 +113,7 @@ export function PubDetail({ id }: { id: string }) {
         <section className="section" aria-label={t('Rangliste')}>
           <h2 className="t-h3 section-title">{t('Rangliste')}</h2>
           <ul className="list">
-            {ranking.slice(0, 10).map((f, i) => (
+            {ranking.slice(0, 5).map((f, i) => (
               <li key={f.user.id}>
                 <button className="list-row" onClick={() => !f.self && app.push({ kind: 'user', id: f.user.id })} style={f.self ? { cursor: 'default' } : undefined}>
                   <span className={`rank-no${i === 0 ? ' first' : ''}`} aria-label={t('Platz {n}', { n: i + 1 })}>{i + 1}</span>

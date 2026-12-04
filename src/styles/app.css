@@ -1831,3 +1831,4 @@ html, body, #root { touch-action: manipulation; }
 }
 .btn-take { min-height: 36px; min-width: 0; padding: 0 12px; gap: 4px; font-size: 14px; flex: none; margin-left: auto; }
 .addr-state:has(.btn-take) { display: flex; align-items: center; gap: 8px; }
+.sheet.side .sheet-close { top: calc(env(safe-area-inset-top) + var(--space-5) - 6px); right: var(--space-3); }

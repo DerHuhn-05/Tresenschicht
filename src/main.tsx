@@ -6,6 +6,7 @@ import { AppProvider } from './state/app';
 import { ReviewLink } from './screens/ReviewLink';
 import { startReporting } from './lib/perf';
 import { captureSharedProfile } from './lib/share';
+import { t } from './lib/i18n';
 import './styles/tokens.css';
 import './styles/app.css';
 
@@ -45,3 +46,15 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
 document.addEventListener('touchmove', (e) => {
   if (e.touches.length > 1 && !(e.target as Element | null)?.closest?.('.map')) e.preventDefault();
 }, { passive: false });
+
+// Nur Hochformat: Sperre, wo der Browser sie erlaubt (installierte App); sonst Hinweis beim Drehen
+try {
+  (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('portrait').catch(() => {});
+} catch {
+  /* nicht unterstützt */
+}
+const rotate = document.createElement('div');
+rotate.className = 'rotate-note';
+rotate.setAttribute('role', 'alert');
+rotate.textContent = t('Bitte dreh dein Gerät ins Hochformat.');
+document.body.appendChild(rotate);

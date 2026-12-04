@@ -1820,3 +1820,12 @@ html, body, #root { touch-action: manipulation; }
 .city-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .city-bars .progress { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .bar-col .bar, .progress > span { animation: none; transition: none; } }
+
+/* Nur Hochformat: auf Handys im Querformat ein Hinweis statt der App */
+.rotate-note { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .rotate-note {
+    position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: #000035; color: #fff; font-size: 20px; line-height: 28px; font-weight: 700; text-align: center;
+  }
+}

@@ -93,6 +93,7 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
     pub_approved: (d) => (d.edit_kind === 'neu' ? ['Kneipe freigegeben', `„${d.pub_name}“ ist jetzt für alle auf der Karte. Danke!`] : ['Vorschlag übernommen', `Dein Vorschlag zu „${d.pub_name}“ wurde übernommen.`]),
     pub_rejected: (d) => ['Vorschlag nicht übernommen', `Deinen Vorschlag „${d.pub_name}“ haben wir nicht übernommen.`],
     friend_checkin: (d) => [`@${d.username} ist eingecheckt`, `im ${d.pub_name}`],
+    cheers: (d) => [`Prost von @${d.username} 🍻`, `auf deinen Check-in im ${d.pub_name}`],
     review: (d) => ['Neuer Vorschlag zum Prüfen', `${d.edit_kind === 'neu' ? 'Neue Kneipe' : d.edit_kind === 'geschlossen' ? 'Geschlossen gemeldet' : 'Änderung'}: ${d.pub_name} (von @${d.username})`],
     weekend: (d) => [d.de?.title ?? 'Tresenschicht', d.de?.body ?? ''],
   },
@@ -102,6 +103,7 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
     pub_approved: (d) => (d.edit_kind === 'neu' ? ['Pub approved', `“${d.pub_name}” is now on the map for everyone. Thanks!`] : ['Suggestion accepted', `Your suggestion for “${d.pub_name}” has been accepted.`]),
     pub_rejected: (d) => ['Suggestion not accepted', `We didn't accept your suggestion “${d.pub_name}”.`],
     friend_checkin: (d) => [`@${d.username} checked in`, `at ${d.pub_name}`],
+    cheers: (d) => [`Cheers from @${d.username} 🍻`, `to your check-in at ${d.pub_name}`],
     review: (d) => ['New suggestion to review', `${d.pub_name} (by @${d.username})`],
     weekend: (d) => [d.en?.title ?? d.de?.title ?? 'Tresenschicht', d.en?.body ?? d.de?.body ?? ''],
   },
@@ -109,7 +111,7 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
 
 /** Wohin ein Tipp auf die Mitteilung führt (die App liest ?open=…) */
 function target(n: Note) {
-  if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'friend_checkin') return `${APP_URL}?open=user:${n.data.user_id}`;
+  if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'friend_checkin' || n.kind === 'cheers') return `${APP_URL}?open=user:${n.data.user_id}`;
   if (n.kind === 'review') return `${APP_URL}?open=review`;
   if (n.kind === 'weekend') return APP_URL;
   if (n.data.pub_id) return `${APP_URL}?open=pub:${n.data.pub_id}`;

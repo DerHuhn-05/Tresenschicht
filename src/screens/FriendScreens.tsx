@@ -1,50 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, FEED_PAGE, type CheckIn, type CollectionEntry, type FeedItem, type FriendRequest, type PublicProfile, type RankEntry } from '../api';
+import { useEffect, useMemo, useState } from 'react';
+import { api, type CheckIn, type CollectionEntry, type FriendRequest, type PublicProfile, type RankEntry } from '../api';
 import { BadgeGrid } from '../components/Badges';
 import { badgesOf } from '../lib/badges';
+import { BellButton } from '../components/BellButton';
 import { Icon } from '../components/Icon';
 import { Avatar, Confirm, Empty, Notice, Page } from '../components/ui';
-import { Sentinel } from '../components/LongList';
-import { SkeletonFeed, SkeletonProfile, SkeletonRows, SkeletonStats } from '../components/Skeleton';
+import { SkeletonProfile, SkeletonRows, SkeletonStats } from '../components/Skeleton';
 import { relativeTime } from '../lib/format';
 import { ShareProfile } from '../components/ShareProfile';
 import { useApp } from '../state/app';
 import { StatsPanel } from '../components/Stats';
-import { CollectionView, VisitCard } from './CollectionScreens';
+import { CollectionView } from './CollectionScreens';
 import { LOCALE, plural, t } from '../lib/i18n';
 
 export function FriendsScreen() {
   const app = useApp();
-  const [view, setView] = useState<'feed' | 'friends' | 'rank'>('feed');
+  const [view, setView] = useState<'friends' | 'rank'>('friends');
   const [q, setQ] = useState('');
   const [found, setFound] = useState<PublicProfile[] | null>(null);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [friends, setFriends] = useState<PublicProfile[] | null>(null);
-  const [feed, setFeed] = useState<FeedItem[] | null>(null);
-  const [unread, setUnread] = useState(0);
-  const [feedEnd, setFeedEnd] = useState(false);
-  const loadingMore = useRef(false);
-  // Feed in Seiten: beim Runterscrollen die nächsten FEED_PAGE Einträge laden
-  function loadMore() {
-    if (!feed?.length || feedEnd || loadingMore.current) return;
-    loadingMore.current = true;
-    api.feed(feed[feed.length - 1].checkin.at)
-      .then((l) => {
-        setFeed((f) => [...(f ?? []), ...l.filter((x) => !f?.some((y) => y.checkin.id === x.checkin.id))]);
-        setFeedEnd(l.length < FEED_PAGE);
-      })
-      .catch(() => setFeedEnd(true))
-      .finally(() => (loadingMore.current = false));
-  }
 
   useEffect(() => {
     api.friendRequests().then(setRequests).catch(() => {});
     api.friends().then(setFriends).catch(() => setFriends([]));
-    api.feed().then((l) => {
-      setFeed(l);
-      setFeedEnd(l.length < FEED_PAGE);
-    }).catch(() => setFeed([]));
-    api.notifications().then((l) => setUnread(l.filter((n) => !n.read).length)).catch(() => {});
   }, [app.version]);
 
   useEffect(() => {
@@ -73,10 +52,7 @@ export function FriendsScreen() {
         <h1 className="t-display">{t('Freunde')}</h1>
         <div className="row-gap" style={{ gap: 4 }}>
         <ShareProfile />
-        <button className="icon-btn bell-btn" onClick={() => app.push({ kind: 'notifications' })} aria-label={unread ? t('Mitteilungen, {n} neu', { n: unread }) : t('Mitteilungen')}>
-          <Icon name="bell" />
-          {unread > 0 && <span className="badge">{unread}</span>}
-        </button>
+        <BellButton />
         </div>
       </div>
       <div className="input-icon">
@@ -127,7 +103,6 @@ export function FriendsScreen() {
           )}
 
           <div className="segmented" role="tablist" aria-label={t('Ansicht')} style={{ marginTop: 24 }}>
-            <button role="tab" aria-selected={view === 'feed'} onClick={() => setView('feed')}>{t('Feed')}</button>
             <button role="tab" aria-selected={view === 'friends'} onClick={() => setView('friends')}>
               {t('Freunde')}{friends ? ` (${friends.length})` : ''}
             </button>
@@ -135,21 +110,7 @@ export function FriendsScreen() {
           </div>
 
           <div style={{ marginTop: 16 }}>
-            {view === 'rank' ? <Leaderboard /> : view === 'feed' ? (
-              !feed ? <SkeletonFeed /> : feed.length === 0 ? (
-                <Empty icon="feed" title={t('Noch nichts los')} text={t('Hier siehst du, wo deine Freunde eingecheckt haben. Such oben nach ihrem Benutzernamen oder teil dein Profil.')} action={friends?.length === 0 ? <ShareProfile variant="button" /> : undefined} />
-              ) : (
-                feed.map((f) => (
-                  <div key={f.checkin.id} style={{ marginBottom: 12 }}>
-                    <button className="row-gap" style={{ border: 0, background: 'none', padding: '4px 0', cursor: 'pointer', minHeight: 44 }} onClick={() => app.push({ kind: 'user', id: f.user.id })}>
-                      <Avatar url={f.user.avatarUrl} name={f.user.username} size="sm" />
-                      <span className="t-secondary muted">{relativeTime(f.checkin.at)}</span>
-                    </button>
-                    <VisitCard c={f.checkin} own={false} by={f.user.username} />
-                  </div>
-                )).concat(<Sentinel key="more" onVisible={loadMore} active={!feedEnd} />)
-              )
-            ) : !friends ? <SkeletonRows avatar /> : friends.length === 0 ? (
+            {view === 'rank' ? <Leaderboard /> : !friends ? <SkeletonRows avatar /> : friends.length === 0 ? (
               <Empty icon="friends" title={t('Noch keine Freunde')} text={t('Such oben nach einem Benutzernamen oder teil dein Profil. Wer den Link öffnet, kann dir direkt eine Anfrage schicken.')} action={<ShareProfile variant="button" />} />
             ) : (
               <ul className="list long">

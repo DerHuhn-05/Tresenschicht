@@ -49,6 +49,7 @@ interface Db {
   reports: { id?: string; checkinId: string; userId: string; reason: string; at: string; status?: string }[];
   bookmarks?: { userId: string; pubId: string; at: string }[];
   blocks?: { userId: string; blockedId: string }[];
+  cheers?: { checkinId: string; userId: string }[];
   session: string | null;
 }
 
@@ -683,8 +684,21 @@ export class DemoApi implements Api {
       .slice(0, FEED_PAGE)
       .map((c) => {
         const u = this.db.users.find((x) => x.id === c.userId)!;
-        return { checkin: this.toCheckIn(c), user: { id: u.id, username: u.username, avatarUrl: u.avatarUrl } };
+        const cheered = (this.db.cheers ?? []).some((x) => x.checkinId === c.id && x.userId === this.me().id);
+        return { checkin: this.toCheckIn(c), user: { id: u.id, username: u.username, avatarUrl: u.avatarUrl }, cheered };
       });
+  }
+
+  async sendCheers(checkinId: string) {
+    const me = this.me().id;
+    const c = this.db.checkins.find((x) => x.id === checkinId);
+    if (!c) throw new Error(t('Diesen Check-in gibt es nicht mehr.'));
+    if (c.userId === me) throw new Error(t('Auf deinen eigenen Check-in kannst du nicht anstoßen.'));
+    if (!this.canSee(c.userId)) throw new Error(t('Prost geht nur bei Freunden.'));
+    this.db.cheers ??= [];
+    if (!this.db.cheers.some((x) => x.checkinId === checkinId && x.userId === me)) this.db.cheers.push({ checkinId, userId: me });
+    this.commit();
+    await this.wait(null);
   }
 
   async reportContent(checkinId: string, reason: string) {

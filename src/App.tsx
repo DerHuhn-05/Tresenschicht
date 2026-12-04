@@ -6,8 +6,9 @@ import { AuthFlow, LocationOnboarding, SetNewPassword } from './screens/AuthScre
 import { CheckInFlow } from './screens/CheckInFlow';
 import { CollectionMapScreen, CollectionScreen, DetailsScreen, VisitsScreen } from './screens/CollectionScreens';
 import { FriendsScreen, UserProfile } from './screens/FriendScreens';
+import { ForYouScreen } from './screens/ForYouScreen';
 import { MapScreen } from './screens/MapScreen';
-import { BlockedUsers, EditProfile, LocationHelp, PrivacyScreen, ProfileScreen, StatsScreen } from './screens/ProfileScreens';
+import { BlockedUsers, EditProfile, LocationHelp, PrivacyScreen, ProfileScreen, StatsScreen, BadgesScreen } from './screens/ProfileScreens';
 import { AddPub, PubDetail, SearchScreen } from './screens/PubScreens';
 import { AdminScreen } from './screens/AdminScreen';
 import { Datenschutz, Impressum } from './screens/LegalScreens';
@@ -22,6 +23,7 @@ import { clearSharedProfile, pendingSharedProfile } from './lib/share';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'map', label: t('Karte'), icon: 'map' },
+  { id: 'foryou', label: t('Für dich'), icon: 'feed' },
   { id: 'friends', label: t('Freunde'), icon: 'friends' },
   { id: 'profile', label: t('Profil'), icon: 'profile' },
 ];
@@ -36,6 +38,7 @@ function RouteView({ r }: { r: Route }) {
     case 'visits': return <VisitsScreen pubId={r.pubId} userId={r.userId} />;
     case 'collection': return <Page onBack={app.pop} title={t('Meine Kneipen')}><CollectionScreen embedded /></Page>;
     case 'stats': return <StatsScreen />;
+    case 'badges': return <BadgesScreen />;
     case 'collectionMap': return <CollectionMapScreen />;
     case 'user': return <UserProfile id={r.id} shared={r.shared} />;
     case 'review': return <AdminScreen />;
@@ -174,6 +177,7 @@ export function App() {
     body = (
       <>
         {app.tab === 'map' && <MapScreen />}
+        {app.tab === 'foryou' && <ForYouScreen />}
         {app.tab === 'friends' && <FriendsScreen />}
         {app.tab === 'profile' && <ProfileScreen />}
         <nav className="tabbar" aria-label={t('Hauptnavigation')} style={{ '--i': TABS.findIndex((x) => x.id === app.tab) } as CSSProperties}>

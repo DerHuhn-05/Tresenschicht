@@ -236,13 +236,23 @@ export function StatsScreen() {
         </section>
       )}
 
-      {entries && (
-        <section className="section">
-          <h2 className="t-h3 section-title">{t('Abzeichen')}</h2>
-          <BadgeGrid badges={badgesOf(entries, all)} />
-        </section>
-      )}
 
+    </Page>
+  );
+}
+
+/** Abzeichen: verdiente und noch offene */
+export function BadgesScreen() {
+  const app = useApp();
+  const [entries, setEntries] = useState<CollectionEntry[] | null>(null);
+  const [all, setAll] = useState<CheckIn[]>([]);
+  useEffect(() => {
+    api.collection().then(setEntries).catch(() => setEntries([]));
+    api.checkIns().then(setAll).catch(() => {});
+  }, [app.version]);
+  return (
+    <Page onBack={app.pop} title={t('Abzeichen')}>
+      {!entries ? <SkeletonRows n={4} /> : <BadgeGrid badges={badgesOf(entries, all)} />}
     </Page>
   );
 }

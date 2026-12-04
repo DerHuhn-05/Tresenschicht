@@ -24,6 +24,8 @@ export function noteText(n: AppNotification): { title: string; body: string; ico
       return { title: t('Vorschlag nicht übernommen'), body: t('Deinen Vorschlag „{name}“ haben wir nicht übernommen.', { name: d.pub_name ?? '' }), icon: 'info' };
     case 'friend_checkin':
       return { title: t('@{name} ist eingecheckt', { name: d.username ?? '' }), body: t('im {pub}', { pub: d.pub_name ?? '' }), icon: 'checkin' };
+    case 'cheers':
+      return { title: t('Prost von @{name}', { name: d.username ?? '' }), body: t('auf deinen Check-in im {pub}', { pub: d.pub_name ?? '' }), icon: 'cheers' };
     case 'review':
       return { title: t('Neuer Vorschlag zum Prüfen'), body: `${d.pub_name ?? ''} · @${d.username ?? ''}`, icon: 'flag' };
     case 'weekend': {
@@ -35,7 +37,7 @@ export function noteText(n: AppNotification): { title: string; body: string; ico
 
 /** Wohin ein Tipp auf die Mitteilung führt */
 export function noteRoute(n: AppNotification): Route | null {
-  if ((n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'friend_checkin') && n.data.user_id) return { kind: 'user', id: n.data.user_id };
+  if ((n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'friend_checkin' || n.kind === 'cheers') && n.data.user_id) return { kind: 'user', id: n.data.user_id };
   if (n.kind === 'review') return { kind: 'review' };
   if (n.kind === 'weekend') return null;
   if (n.data.pub_id) return { kind: 'pub', id: n.data.pub_id };
@@ -91,6 +93,7 @@ const PREFS: { key: NotifyPrefKey; label: string; admin?: boolean }[] = [
   { key: 'friend_accepted', label: 'Anfrage angenommen' },
   { key: 'pub_approved', label: 'Deine vorgeschlagene Kneipe wurde geprüft' },
   { key: 'friend_checkin', label: 'Ein Freund hat eingecheckt' },
+  { key: 'cheers', label: 'Jemand sagt Prost zu deinem Check-in' },
   { key: 'weekend', label: 'Wochenend-Sprüche (alle zwei Wochen, Freitag- oder Samstagabend)' },
   { key: 'review', label: 'Neuer Vorschlag zum Prüfen', admin: true },
 ];

@@ -227,9 +227,18 @@ export function MapScreen() {
       {menu && (
         <Sheet label={t('Menü')} onClose={() => setMenu(false)}>
           <h2 className="t-h2" tabIndex={-1} style={{ marginBottom: 16 }}>{t('Menü')}</h2>
+          {/* nach Häufigkeit und Zusammenhang: Sammlung, Beitragen, Einstellungen zuletzt */}
+          <h3 className="t-body-strong section-title">{t('Meine Sammlung')}</h3>
           <ul className="list">
-            <Row icon="stats" title={t('Statistik')} sub={t('Kneipen, Städte, Länder, Abzeichen')} onClick={() => { setMenu(false); app.push({ kind: 'stats' }); }} />
             <Row icon="collection" title={t('Meine Check-ins')} sub={t('Alle Kneipen, in denen du warst')} onClick={() => { setMenu(false); app.push({ kind: 'collection' }); }} />
+            <Row icon="stats" title={t('Statistik')} sub={t('Kneipen, Städte, Länder')} onClick={() => { setMenu(false); app.push({ kind: 'stats' }); }} />
+            <Row icon="badge" title={t('Abzeichen')} sub={t('Was du schon geschafft hast')} onClick={() => { setMenu(false); app.push({ kind: 'badges' }); }} />
+          </ul>
+          <h3 className="t-body-strong section-title" style={{ marginTop: 20 }}>{t('Mitmachen')}</h3>
+          <ul className="list">
+            <Row icon="pin-add" title={t('Kneipe fehlt?')} sub={t('Neue Kneipe eintragen')} onClick={() => { setMenu(false); app.push({ kind: 'addPub', pos: location.pos ?? center }); }} />
+          </ul>
+          <ul className="list" style={{ marginTop: 20 }}>
             <Row icon="settings" title={t('Einstellungen')} sub={t('Sprache, Mitteilungen, Konto')} onClick={() => { setMenu(false); setSettings(true); }} />
           </ul>
         </Sheet>
@@ -260,10 +269,6 @@ export function MapScreen() {
 
       {view === 'map' && (
         <div className="map-bottom" style={{ bottom: 'calc(var(--tabbar-space) + 4px)' }}>
-          <button className="fab" onClick={() => app.push({ kind: 'addPub', pos: location.pos ?? center })}>
-            <Icon name="pin-add" />
-            {t('Kneipe fehlt?')}
-          </button>
           <button className="fab" aria-label={t('Meinen Standort zeigen')} onClick={locate}>
             <Icon name="location" />
           </button>

@@ -621,10 +621,21 @@ export class SupabaseApi implements Api {
       const x = q.in('user_id', [...byId.keys()]).limit(FEED_PAGE);
       return before ? x.lt('created_at', before) : x;
     });
+    // wer schon „Prost“ gesagt hat (ohne die Tabelle, z. B. vor dem SQL-Update, einfach nichts)
+    const mine = new Set<string>();
+    if (list.length) {
+      const r = await this.sb.from('cheers').select('checkin_id').eq('user_id', this.uid()).in('checkin_id', list.map((c) => c.id));
+      if (!r.error) (r.data as Row[]).forEach((x) => mine.add(x.checkin_id));
+    }
     return list.map((c) => {
       const f = byId.get(c.userId)!;
-      return { checkin: c, user: { id: f.id, username: f.username, avatarUrl: f.avatarUrl } };
+      return { checkin: c, user: { id: f.id, username: f.username, avatarUrl: f.avatarUrl }, cheered: mine.has(c.id) };
     });
+  }
+
+  async sendCheers(checkinId: string) {
+    must(await this.sb.rpc('send_cheers', { p_checkin: checkinId }));
+    this.flushPush();
   }
 
   async reportContent(checkinId: string, reason: string) {

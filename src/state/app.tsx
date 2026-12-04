@@ -5,7 +5,7 @@ import { distanceM, type LatLon } from '../lib/geo';
 import { LOCK_MINUTES } from '../lib/rules';
 import { load, save } from '../lib/storage';
 
-export type Tab = 'map' | 'friends' | 'profile';
+export type Tab = 'map' | 'foryou' | 'friends' | 'profile';
 
 export type Route =
   | { kind: 'pub'; id: string }
@@ -17,6 +17,7 @@ export type Route =
   | { kind: 'collectionMap' }
   | { kind: 'collection' }
   | { kind: 'stats' }
+  | { kind: 'badges' }
   | { kind: 'review' }
   | { kind: 'editProfile' }
   | { kind: 'privacy' }

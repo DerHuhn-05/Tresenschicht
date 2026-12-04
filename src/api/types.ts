@@ -94,6 +94,8 @@ export interface CollectionEntry {
 export interface FeedItem {
   checkin: CheckIn;
   user: Pick<PublicProfile, 'id' | 'username' | 'avatarUrl'>;
+  /** du hast schon „Prost“ gesagt */
+  cheered: boolean;
 }
 
 export interface FriendRequest {
@@ -138,13 +140,13 @@ export interface NewPubProposal {
 }
 
 /** Rückmeldung zu einem eigenen Vorschlag, der inzwischen geprüft wurde */
-export type NotificationKind = 'friend_request' | 'friend_accepted' | 'pub_approved' | 'pub_rejected' | 'friend_checkin' | 'review' | 'weekend';
+export type NotificationKind = 'friend_request' | 'friend_accepted' | 'pub_approved' | 'pub_rejected' | 'friend_checkin' | 'review' | 'weekend' | 'cheers';
 /** Mitteilung in der App (dieselben Ereignisse kommen als Push) */
 export interface AppNotification {
   id: string;
   kind: NotificationKind;
   data: {
-    user_id?: string; username?: string; pub_id?: string | null; pub_name?: string; edit_id?: string; edit_kind?: string;
+    user_id?: string; username?: string; pub_id?: string | null; pub_name?: string; checkin_id?: string; edit_id?: string; edit_kind?: string;
     /** Wochenend-Spruch in beiden Sprachen */
     de?: { title: string; body: string }; en?: { title: string; body: string };
   };
@@ -152,9 +154,9 @@ export interface AppNotification {
   read: boolean;
 }
 /** Welche Mitteilungen jemand bekommen möchte (pub_approved gilt auch für abgelehnte Vorschläge) */
-export type NotifyPrefKey = 'friend_request' | 'friend_accepted' | 'pub_approved' | 'friend_checkin' | 'weekend' | 'review';
+export type NotifyPrefKey = 'friend_request' | 'friend_accepted' | 'pub_approved' | 'friend_checkin' | 'weekend' | 'review' | 'cheers';
 export type NotifyPrefs = Record<NotifyPrefKey, boolean>;
-export const NOTIFY_DEFAULTS: NotifyPrefs = { friend_request: true, friend_accepted: true, pub_approved: true, friend_checkin: true, weekend: true, review: true };
+export const NOTIFY_DEFAULTS: NotifyPrefs = { friend_request: true, friend_accepted: true, pub_approved: true, friend_checkin: true, weekend: true, review: true, cheers: true };
 
 export const FEED_PAGE = 30;
 
@@ -340,6 +342,8 @@ export interface Api {
   friendsAtPub(pubId: string): Promise<FriendAtPub[]>;
   /** Check-ins von Freunden, neueste zuerst, FEED_PAGE je Seite; `before` = Zeitpunkt des letzten geladenen Eintrags */
   feed(before?: string): Promise<FeedItem[]>;
+  /** „Prost“ auf den Check-in eines Freundes, einmal je Check-in; der Besitzer bekommt eine Mitteilung */
+  sendCheers(checkinId: string): Promise<void>;
   reportContent(checkinId: string, reason: string): Promise<void>;
   blockUser(userId: string): Promise<void>;
   unblockUser(userId: string): Promise<void>;

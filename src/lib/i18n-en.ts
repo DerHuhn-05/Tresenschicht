@@ -717,4 +717,6 @@ export const EN: Record<string, string> = {
   "{n} Einträge gelöscht.": "{n} entries deleted.",
   "Rangliste dieser Kneipe zeigen": "Show ranking for this pub",
   "Spitzenreiter hier": "Top here",
+  "Freund": "Friend",
+  "Noch keine Freunde hier.": "No friends here yet.",
 };

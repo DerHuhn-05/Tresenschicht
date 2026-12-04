@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, type CheckIn, type FriendAtPub, type Pub, type PubCategory, type PubFeature, type PubType } from '../api';
+import { api, type CheckIn, type FriendAtPub, type PubTopEntry, type Pub, type PubCategory, type PubFeature, type PubType } from '../api';
 import { Icon, type IconName } from '../components/Icon';
 import { Avatar, Confirm, Field, Notice, Page, PhotoPicker, Sheet } from '../components/ui';
 import { formatDate, formatDistance, plural, PUB_TYPE_LABEL, relativeTime, routeLinks } from '../lib/format';
@@ -47,6 +47,8 @@ export function PubDetail({ id }: { id: string }) {
   const [deleteAsk, setDeleteAsk] = useState(false);
   const [saved, setSaved] = useState(false);
   const [friends, setFriends] = useState<FriendAtPub[]>([]);
+  const [top, setTop] = useState<PubTopEntry[]>([]);
+  const [rankView, setRankView] = useState<'all' | 'friends'>('all');
 
   // Rangliste dieser Kneipe: du und deine Freunde, meiste Check-ins zuerst (mehr sehen Datenschutz und Zugriffsregeln nicht vor)
   const ranking = useMemo(() => {
@@ -62,6 +64,7 @@ export function PubDetail({ id }: { id: string }) {
     api.getPub(id).then(setPub);
     api.checkIns(undefined, id).then(setVisits);
     api.friendsAtPub(id).then(setFriends).catch(() => setFriends([]));
+    api.pubTop(id).then(setTop).catch(() => setTop([]));
     api.bookmarks().then((b) => setSaved(b.some((p) => p.id === id))).catch(() => {});
   }, [id, app.version]);
 
@@ -131,23 +134,31 @@ export function PubDetail({ id }: { id: string }) {
         )}
       </dl>
 
-      {ranking.length > 1 || (ranking.length === 1 && !ranking[0].self) ? (
+      {top.some((x) => !x.isSelf) || friends.length > 0 ? (
         <section className="section" aria-label={t('Rangliste')}>
           <h2 className="t-h3 section-title">{t('Rangliste')}</h2>
+          <div className="segmented" role="tablist" aria-label={t('Rangliste')} style={{ marginBottom: 12 }}>
+            <button role="tab" aria-selected={rankView === 'all'} onClick={() => setRankView('all')}>{t('Alle')}</button>
+            <button role="tab" aria-selected={rankView === 'friends'} onClick={() => setRankView('friends')}>{t('Freunde')}</button>
+          </div>
           <ul className="list">
-            {ranking.slice(0, 5).map((f, i) => (
+            {(rankView === 'all' ? top.map((x) => ({ user: x.user, visits: x.visits, self: x.isSelf, friend: x.isFriend, lastAt: '' })) : ranking.slice(0, 5).map((x) => ({ ...x, friend: !x.self }))).map((f, i) => (
               <li key={f.user.id}>
                 <button className="list-row" onClick={() => !f.self && app.push({ kind: 'user', id: f.user.id })} style={f.self ? { cursor: 'default' } : undefined}>
                   <span className={`rank-no${i === 0 ? ' first' : ''}`} aria-label={t('Platz {n}', { n: i + 1 })}>{i + 1}</span>
                   <Avatar url={f.user.avatarUrl} name={f.user.username} size="sm" />
                   <div className="grow">
-                    <div className="title">{f.self ? t('Du') : f.user.firstName ? `${f.user.firstName} ${f.user.lastName ?? ''}`.trim() : `@${f.user.username}`}</div>
-                    <div className="sub">{plural(f.visits, 'Check-in', 'Check-ins')} · {relativeTime(f.lastAt)}</div>
+                    <div className={`title${f.friend ? ' friend-name' : ''}`}>
+                      {f.self ? t('Du') : f.user.firstName ? `${f.user.firstName} ${f.user.lastName ?? ''}`.trim() : `@${f.user.username}`}
+                      {f.friend && rankView === 'all' && <span className="friend-tag">{t('Freund')}</span>}
+                    </div>
+                    <div className="sub">{plural(f.visits, 'Check-in', 'Check-ins')}{f.lastAt ? ` · ${relativeTime(f.lastAt)}` : ''}</div>
                   </div>
                 </button>
               </li>
             ))}
           </ul>
+          {rankView === 'friends' && ranking.length === 0 && <p className="muted t-secondary">{t('Noch keine Freunde hier.')}</p>}
         </section>
       ) : null}
       {SHOWN_FEATURES.some((f) => pub.features?.[f]) && (

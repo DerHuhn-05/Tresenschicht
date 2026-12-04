@@ -7,7 +7,7 @@ import { DEMO_FRIENDS, DEMO_PUBS } from './demoData';
 import { groupFriends, searchFilter } from './search';
 import { ADMIN_PAGE, FEED_PAGE, NOTIFY_DEFAULTS } from './types';
 import type {
-  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, AdminUser, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, User,
+  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, AdminUser, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, PubTopEntry, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, User,
 } from './types';
 import { t } from '../lib/i18n';
 
@@ -734,6 +734,26 @@ export class DemoApi implements Api {
   flushPush() {}
 
   reportPerf() {}
+
+  async pubTop(pubId: string): Promise<PubTopEntry[]> {
+    const me = this.me().id;
+    const friends = new Set((await this.friends()).map((f) => f.id));
+    const by = new Map<string, { n: number; last: string }>();
+    for (const c of this.db.checkins.filter((x) => x.pubId === pubId)) {
+      const e = by.get(c.userId) ?? { n: 0, last: c.at };
+      e.n++;
+      if (c.at > e.last) e.last = c.at;
+      by.set(c.userId, e);
+    }
+    const list = [...by.entries()].sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last)).slice(0, 5).flatMap(([id, e]) => {
+      const u = this.db.users.find((x) => x.id === id);
+      if (!u || u.banned) return [];
+      const isFriend = friends.has(id);
+      const isSelf = id === me;
+      return [{ user: { id, username: u.username, avatarUrl: u.avatarUrl, friendship: isSelf ? 'self' as const : isFriend ? 'friends' as const : 'none' as const, firstName: isFriend || isSelf ? u.firstName : undefined, lastName: isFriend || isSelf ? u.lastName : undefined }, visits: e.n, isFriend, isSelf }];
+    });
+    return this.wait(list);
+  }
 
   async friendsAtPub(pubId: string): Promise<FriendAtPub[]> {
     const friends = new Map((await this.friends()).map((f) => [f.id, f]));

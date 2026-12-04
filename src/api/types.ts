@@ -160,6 +160,14 @@ export const NOTIFY_DEFAULTS: NotifyPrefs = { friend_request: true, friend_accep
 
 export const FEED_PAGE = 30;
 
+/** Allgemeine Top 5 einer Kneipe (alle Nutzer); Fremde nur mit Benutzername und Bild */
+export interface PubTopEntry {
+  user: PublicProfile;
+  visits: number;
+  isFriend: boolean;
+  isSelf: boolean;
+}
+
 export interface FriendAtPub {
   user: PublicProfile;
   visits: number;
@@ -353,6 +361,8 @@ export interface Api {
   leaderboard(): Promise<RankEntry[]>;
   /** Freunde, die schon in dieser Kneipe eingecheckt haben (meiste Check-ins zuerst) */
   friendsAtPub(pubId: string): Promise<FriendAtPub[]>;
+  /** die 5 Nutzer mit den meisten Check-ins in dieser Kneipe, Freunde markiert */
+  pubTop(pubId: string): Promise<PubTopEntry[]>;
   /** Check-ins von Freunden, neueste zuerst, FEED_PAGE je Seite; `before` = Zeitpunkt des letzten geladenen Eintrags */
   feed(before?: string): Promise<FeedItem[]>;
   /** „Prost“ auf den Check-in eines Freundes, einmal je Check-in; der Besitzer bekommt eine Mitteilung */

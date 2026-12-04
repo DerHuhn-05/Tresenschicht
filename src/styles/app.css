@@ -1839,3 +1839,5 @@ html, body, #root { touch-action: manipulation; }
 .leader-crown { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(245, 163, 26, 0.3); flex: none; }
 .rank-no { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg-subtle); font-weight: 800; flex: none; }
 .rank-no.first { background: #f5a31a; color: #000035; }
+.friend-name { color: var(--action); }
+.friend-tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(245, 163, 26, 0.25); color: var(--text); font-size: 12px; line-height: 18px; font-weight: 700; vertical-align: middle; }

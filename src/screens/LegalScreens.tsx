@@ -105,9 +105,12 @@ export function Datenschutz({ onBack }: { onBack: () => void }) {
             ['Merkliste', 'Kneipen, die du besuchen willst', 'Nutzungsvertrag', 'bis du sie entfernst oder dein Konto löschst'],
             ['Freiwillige Angaben (Text, Barkeeper, Getränk)', 'Erinnerung an einen Besuch', 'Einwilligung', 'bis du sie löschst'],
             ['Fotos zu Besuchen', 'Anzeige für deine Freunde', 'Einwilligung', 'bis du sie löschst'],
+            ['„Prost“ auf Check-ins von Freunden (wer auf welchen Check-in angestoßen hat)', 'Mitteilung an die Person, die eingecheckt hat; je Check-in nur einmal', 'Nutzungsvertrag', 'bis der Check-in oder ein Konto gelöscht wird'],
+            ['Vorschläge zu Kneipen (neue Kneipe mit Name, Art, Adresse, Ort des Pins und optionalem Foto von außen; Änderungen von Name oder Öffnungszeiten; „geschlossen“-Meldungen) mit deinem Benutzernamen', 'Prüfung durch den Betreiber, bevor alle sie sehen', 'Nutzungsvertrag', 'bis zur Prüfung; entschiedene Vorschläge werden gelöscht, nur die letzten fünf bleiben kurz als Verlauf'],
+            ['Sperrstatus deines Kontos', 'Schutz vor Missbrauch', 'berechtigtes Interesse', 'solange die Sperre gilt'],
             ['Freundschaften, Anfragen, Sperren', 'Sichtbarkeit deiner Daten für Freunde, Schutz vor Belästigung', 'Nutzungsvertrag', 'bis zur Auflösung oder Aufhebung'],
             ['Technische Daten (IP-Adresse, Zeitpunkt der Anfrage)', 'Sicherheit und Fehlersuche', 'berechtigtes Interesse (Art. 6 Abs. 1 f DSGVO)', '30 Tage'],
-            ['Meldungen von Inhalten', 'Schutz vor Missbrauch', 'berechtigtes Interesse', 'bis die Meldung geklärt ist, höchstens 12 Monate'],
+            ['Meldungen von Inhalten', 'Schutz vor Missbrauch', 'berechtigtes Interesse', 'bis die Meldung geklärt ist; erledigte Meldungen lösche ich danach'],
             ['Mitteilungen und Push-Anmeldung deines Geräts', 'Mitteilungen in der App und auf dem Sperrbildschirm', 'Einwilligung', 'bis du Push ausschaltest oder dein Konto löschst; Mitteilungen bis zur Löschung deines Kontos'],
             ['Ladezeiten der App (anonym: Dauer von Seitenaufbau und Serveranfragen, iOS-Version, Bildschirmbreite, Verbindungsart), ohne Bezug zu deinem Konto', 'App schneller und stabiler machen', 'berechtigtes Interesse', '12 Monate'],
           ]}
@@ -120,7 +123,8 @@ export function Datenschutz({ onBack }: { onBack: () => void }) {
         <ul style={{ paddingLeft: 20, margin: 0 }}>
           <li>Die Freigabe kannst du jederzeit in den iPhone-Einstellungen ändern oder widerrufen. Ohne Standort kannst du nicht einchecken.</li>
           <li>Dein Standort wird an den Server geschickt, dort mit den Kneipen in der Nähe verglichen und danach verworfen.</li>
-          <li>Gespeichert wird nur, was du bestätigst: die Kneipe, der Zeitpunkt und wie genau der Standort war. Koordinaten oder einen Bewegungsverlauf speichern wir nicht.</li>
+          <li>Gespeichert wird nur, was du bestätigst: die Kneipe, der Zeitpunkt und wie genau der Standort war. Deine Koordinaten oder einen Bewegungsverlauf speichern wir nicht.</li>
+          <li>Trägst du eine neue Kneipe ein, speichern wir den Ort der Kneipe (den Pin auf der Karte), nicht deinen eigenen Standort.</li>
           <li>Andere sehen nie, wo du gerade bist, sondern nur deine Kneipen, und nur wenn ihr befreundet seid.</li>
         </ul>
       </Section>
@@ -136,9 +140,10 @@ export function Datenschutz({ onBack }: { onBack: () => void }) {
 
       <Section title="Wer deine Daten sehen kann">
         <ul style={{ paddingLeft: 20, margin: 0 }}>
-          <li><strong>Alle Nutzer</strong> sehen nur dein Profilbild und deinen Benutzernamen.</li>
+          <li><strong>Alle Nutzer</strong> sehen nur dein Profilbild und deinen Benutzernamen. Gehörst du in einer Kneipe zu den fünf Personen mit den meisten Check-ins, sehen alle Nutzer dort zusätzlich die Anzahl deiner Check-ins in dieser Kneipe.</li>
           <li><strong>Deine Freunde</strong> (beide haben die Anfrage bestätigt) sehen zusätzlich Name, Stadt, deine Kneipen, Check-ins, Badges und Fotos.</li>
           <li><strong>Niemand</strong> sieht dein Geburtsdatum, deine E-Mail-Adresse oder deinen Standort.</li>
+          <li>Fotos von außen, die du zu einer neuen Kneipe schickst, sehen bis zur Prüfung nur du und der Betreiber.</li>
           <li>Als Betreiber kann ich technisch auf die Datenbank zugreifen, nutze das aber nur für Wartung, Fehlersuche und um Meldungen zu klären.</li>
         </ul>
       </Section>
@@ -160,9 +165,10 @@ export function Datenschutz({ onBack }: { onBack: () => void }) {
       <Section title="Speicherdauer und Löschung">
         <ul style={{ paddingLeft: 20, margin: 0 }}>
           <li>Dein Konto und alle Inhalte bleiben, bis du das Konto löschst.</li>
-          <li>Du löschst dein Konto in der App unter Profil. Dann verschwinden Profil, Check-ins, Sammlung, Freundschaften und Fotos sofort, aus Sicherungen spätestens nach 30 Tagen.</li>
+          <li>Du löschst dein Konto in der App unter Einstellungen. Dann verschwinden Profil, Check-ins, Sammlung, Freundschaften und Fotos sofort, aus Sicherungen spätestens nach 30 Tagen.</li>
           <li>Technische Protokolle mit IP-Adressen löscht der Hoster nach 30 Tagen.</li>
-          <li>Vorgeschlagene Kneipen, die nicht freigegeben werden, lösche ich nach 30 Tagen.</li>
+          <li>Entschiedene Vorschläge zu Kneipen (angenommen oder abgelehnt) lösche ich; nur die letzten fünf bleiben als Verlauf. Abgelehnte neue Kneipen samt Check-ins werden entfernt.</li>
+          <li>Bei Verstößen gegen die Regeln, etwa Missbrauch von Fotos oder Texten, kann ich ein Konto sperren oder löschen.</li>
         </ul>
       </Section>
 

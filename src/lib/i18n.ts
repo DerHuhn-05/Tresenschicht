@@ -1,4 +1,3 @@
-import { EN } from './i18n-en';
 import { load, save } from './storage';
 
 // Sprache der Oberfläche: Deutsch oder Englisch. Kneipennamen, Adressen und Nutzereingaben bleiben, wie sie sind.
@@ -16,6 +15,9 @@ export const LANG: Lang = initial();
 /** Für Zahlen und Datum */
 export const LOCALE = LANG === 'de' ? 'de-DE' : 'en-GB';
 document.documentElement.lang = LANG;
+
+// Englische Texte nur laden, wenn sie gebraucht werden (spart den Deutsch sprechenden rund 17 kB)
+const EN: Record<string, string> = LANG === 'en' ? (await import('./i18n-en')).EN : {};
 
 /** Sprache wechseln. Die App lädt danach neu, damit alle Texte (auch feste Listen) die neue Sprache haben. */
 export function setLang(l: Lang) {

@@ -16,6 +16,7 @@ const READ_TTL: Partial<Record<keyof Api, number>> = {
   leaderboard: 60_000,
   friendRequests: 20_000,
   friendsAtPub: 60_000,
+  pubTop: 60_000,
   profile: 30_000,
   notifications: 15_000,
   notifyPrefs: 300_000,

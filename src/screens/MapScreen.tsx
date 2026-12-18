@@ -1,3 +1,4 @@
+import { recapYear } from '../lib/recap';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type NearbyPub, type Pub } from '../api';
 import { DEMO_MULTI, DEMO_START } from '../api/demoData';
@@ -239,6 +240,7 @@ export function MapScreen() {
           <ul className="list">
             <Row icon="collection" title={t('Meine Check-ins')} onClick={() => { setMenu(false); app.push({ kind: 'collection' }); }} />
             <Row icon="stats" title={t('Statistik')} onClick={() => { setMenu(false); app.push({ kind: 'stats' }); }} />
+            {recapYear() && <Row icon="beer" title={t('Rückblick {year}', { year: String(recapYear()) })} onClick={() => { setMenu(false); app.push({ kind: 'recap' }); }} />}
             <Row icon="badge" title={t('Abzeichen')} onClick={() => { setMenu(false); app.push({ kind: 'badges' }); }} />
           </ul>
           <h3 className="t-body-strong section-title" style={{ marginTop: 20 }}>{t('Mitmachen')}</h3>

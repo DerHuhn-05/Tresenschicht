@@ -17,6 +17,8 @@ export type Route =
   | { kind: 'collectionMap' }
   | { kind: 'collection' }
   | { kind: 'stats' }
+  | { kind: 'recap' }
+  | { kind: 'tag'; checkinId: string }
   | { kind: 'badges' }
   | { kind: 'review' }
   | { kind: 'adminUsers' }

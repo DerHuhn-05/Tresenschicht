@@ -247,6 +247,9 @@ export function CheckInFlow() {
         >
           {t('Details hinzufügen')}
         </button>
+        <button className="btn btn-secondary btn-block" onClick={() => { setPhase({ k: 'idle' }); app.push({ kind: 'tag', checkinId: p.checkin.id }); }}>
+          {t('Freunde verlinken')}
+        </button>
         <button className="btn btn-secondary btn-block" onClick={() => setPhase({ k: 'idle' })}>
           {t('Fertig')}
         </button>

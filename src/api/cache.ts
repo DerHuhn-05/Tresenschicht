@@ -29,7 +29,7 @@ const READ_TTL: Partial<Record<keyof Api, number>> = {
 };
 
 /** Lesen ohne Zwischenspeichern und ohne den Speicher zu leeren (eigener Cache, Standort, Suche, Prüfung) */
-const PASS = new Set<keyof Api>(['pubTile', 'pubsInBounds', 'nearbyPubs', 'searchPubs', 'searchUsers', 'isUsernameFree', 'reviewQueue', 'reportQueue', 'reviewByLink', 'flushPush', 'reportPerf', 'adminEdits', 'adminCounts', 'purgeOldEdits', 'adminClearHistory', 'myOpenEdit', 'adminUsers']);
+const PASS = new Set<keyof Api>(['pubTile', 'pubsInBounds', 'nearbyPubs', 'searchPubs', 'searchUsers', 'isUsernameFree', 'reviewQueue', 'reportQueue', 'reviewByLink', 'flushPush', 'reportPerf', 'adminEdits', 'adminCounts', 'purgeOldEdits', 'adminClearHistory', 'myOpenEdit', 'adminUsers', 'pendingTags']);
 
 type Entry = { at: number; value?: unknown; pending?: Promise<unknown> };
 

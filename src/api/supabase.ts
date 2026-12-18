@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { LatLon } from '../lib/geo';
 import type {
-  Api, Bounds, CountryTotal, AdminCounts, AdminEditQuery, AdminUser, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, NearbyResult, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, PubTopEntry, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, SignUpData, User,
+  Api, Bounds, CountryTotal, AdminCounts, AdminEditQuery, AdminUser, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, NearbyResult, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, PubTopEntry, PendingTag, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, SignUpData, User,
 } from './types';
 import { t } from '../lib/i18n';
 import { groupFriends, searchFilter } from './search';
@@ -468,6 +468,28 @@ export class SupabaseApi implements Api {
     this.flushPush(); // Freunde, die das eingeschaltet haben
     const pub = (await this.getPub(pubId))!;
     return { ok: true, lockedUntil: r.lockedUntil, checkin: { id: r.id, userId: this.uid(), pub, at: r.at, accuracy: Math.round(accuracy) } };
+  }
+
+  async tagFriends(checkinId: string, userIds: string[]) {
+    const n = Number(must(await this.sb.rpc('tag_friends', { p_checkin: checkinId, p_users: userIds })));
+    this.flushPush();
+    return n;
+  }
+
+  async pendingTags(): Promise<PendingTag[]> {
+    const r = await this.sb.rpc('pending_tags');
+    if (r.error) return []; // vor dem SQL-Update einfach nichts
+    return (r.data as Row[]).map((x) => ({ id: x.id, username: x.username, pubId: x.pub_id, pubName: x.pub_name, expiresAt: x.expires_at }));
+  }
+
+  async confirmTag(id: string) {
+    const ok = must(await this.sb.rpc('confirm_tag', { p_id: id })) as boolean;
+    if (ok) this.flushPush();
+    return ok;
+  }
+
+  async declineTag(id: string) {
+    must(await this.sb.rpc('decline_tag', { p_id: id }));
   }
 
   async undoCheckIn(id: string) {

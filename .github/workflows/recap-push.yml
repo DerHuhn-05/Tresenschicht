@@ -1,0 +1,18 @@
+# Jahresrückblick: ab dem 1. Januar meldet sich die Edge Function „push“ mit „Schau dir deinen Recap an“.
+# Vor 2027 tut sie nichts, und jedes Jahr wird nur einmal verschickt (mehrere Versuche schaden nicht). Secret: VITE_SUPABASE_URL.
+name: Jahresrückblick
+on:
+  schedule:
+    - cron: '17 10 1-3 1 *' # 1. bis 3. Januar, vormittags (Berlin)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recap anstoßen
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL }}
+        run: |
+          curl -sS --fail-with-body -X POST "$URL/functions/v1/push" -H "Content-Type: application/json" -d '{"action":"recap"}'

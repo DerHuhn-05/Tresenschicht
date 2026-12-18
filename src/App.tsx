@@ -13,6 +13,8 @@ import { AddPub, PubDetail, SearchScreen } from './screens/PubScreens';
 import { AdminScreen } from './screens/AdminScreen';
 import { AdminUsersScreen } from './screens/AdminUsersScreen';
 import { Datenschutz, Impressum } from './screens/LegalScreens';
+import { TagPrompt, TagScreen } from './screens/TagScreens';
+import { RecapScreen } from './screens/RecapScreen';
 import { HelpScreen } from './screens/HelpScreen';
 import { NotificationsScreen, NotifySettings } from './screens/NotificationScreens';
 import { pushState, refreshPush, setBadge, type PushState } from './lib/push';
@@ -39,6 +41,8 @@ function RouteView({ r }: { r: Route }) {
     case 'visits': return <VisitsScreen pubId={r.pubId} userId={r.userId} />;
     case 'collection': return <Page onBack={app.pop} title={t('Meine Kneipen')}><CollectionScreen embedded /></Page>;
     case 'stats': return <StatsScreen />;
+    case 'tag': return <TagScreen checkinId={r.checkinId} />;
+    case 'recap': return <RecapScreen />;
     case 'badges': return <BadgesScreen />;
     case 'collectionMap': return <CollectionMapScreen />;
     case 'user': return <UserProfile id={r.id} shared={r.shared} />;
@@ -117,6 +121,7 @@ export function App() {
       if (k === 'user' && id) app.push({ kind: 'user', id });
       else if (k === 'pub' && id) app.push({ kind: 'pub', id });
       else if (k === 'review') app.push({ kind: 'review' });
+      else if (k === 'recap') app.push({ kind: 'recap' });
       else app.push({ kind: 'notifications' });
     };
     open(location.href);
@@ -209,6 +214,7 @@ export function App() {
   return (
     <div className="app">
       {body}
+      {app.user && !(onboarding && !app.location.simulated && app.location.status === 'off') && <TagPrompt />}
       {prompt?.k === 'location' && app.user && <LocationPrompt onClose={() => { setPrompt(null); askNotify(); }} />}
       {prompt?.k === 'notify' && app.user && <NotifyPrompt state={prompt.state} onClose={() => setPrompt(null)} />}
       {recovery && app.user && (

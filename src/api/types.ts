@@ -140,13 +140,13 @@ export interface NewPubProposal {
 }
 
 /** Rückmeldung zu einem eigenen Vorschlag, der inzwischen geprüft wurde */
-export type NotificationKind = 'friend_request' | 'friend_accepted' | 'pub_approved' | 'pub_rejected' | 'friend_checkin' | 'review' | 'weekend' | 'cheers';
+export type NotificationKind = 'friend_request' | 'friend_accepted' | 'pub_approved' | 'pub_rejected' | 'friend_checkin' | 'review' | 'weekend' | 'cheers' | 'tag' | 'recap';
 /** Mitteilung in der App (dieselben Ereignisse kommen als Push) */
 export interface AppNotification {
   id: string;
   kind: NotificationKind;
   data: {
-    user_id?: string; username?: string; pub_id?: string | null; pub_name?: string; checkin_id?: string; edit_id?: string; edit_kind?: string;
+    user_id?: string; username?: string; pub_id?: string | null; pub_name?: string; checkin_id?: string; edit_id?: string; edit_kind?: string; year?: number;
     /** Wochenend-Spruch in beiden Sprachen */
     de?: { title: string; body: string }; en?: { title: string; body: string };
   };
@@ -154,9 +154,12 @@ export interface AppNotification {
   read: boolean;
 }
 /** Welche Mitteilungen jemand bekommen möchte (pub_approved gilt auch für abgelehnte Vorschläge) */
-export type NotifyPrefKey = 'friend_request' | 'friend_accepted' | 'pub_approved' | 'friend_checkin' | 'weekend' | 'review' | 'cheers';
+export type NotifyPrefKey = 'friend_request' | 'friend_accepted' | 'pub_approved' | 'friend_checkin' | 'weekend' | 'review' | 'cheers' | 'tag' | 'recap';
 export type NotifyPrefs = Record<NotifyPrefKey, boolean>;
-export const NOTIFY_DEFAULTS: NotifyPrefs = { friend_request: true, friend_accepted: true, pub_approved: true, friend_checkin: true, weekend: true, review: true, cheers: true };
+export const NOTIFY_DEFAULTS: NotifyPrefs = { friend_request: true, friend_accepted: true, pub_approved: true, friend_checkin: true, weekend: true, review: true, cheers: true, tag: true, recap: true };
+
+/** Offene Verlinkung: jemand hat mich in einer Kneipe verlinkt und ich soll bestätigen, dass ich dort bin */
+export interface PendingTag { id: string; username: string; pubId: string; pubName: string; expiresAt: string }
 
 export const FEED_PAGE = 30;
 
@@ -327,6 +330,11 @@ export interface Api {
   // Check-in (C)
   lastCheckIn(): Promise<CheckIn | null>;
   checkIn(pubId: string, pos: LatLon, accuracy: number): Promise<CheckInResult>;
+  /** Freunde zu meinem Check-in verlinken (Gruppen-Check-in); Anzahl der Verlinkungen */
+  tagFriends(checkinId: string, userIds: string[]): Promise<number>;
+  pendingTags(): Promise<PendingTag[]>;
+  confirmTag(id: string): Promise<boolean>;
+  declineTag(id: string): Promise<void>;
   undoCheckIn(id: string): Promise<void>;
   saveDetails(checkinId: string, details: Omit<CheckInDetails, 'photoUrl'>, photo?: Blob | null): Promise<CheckIn>;
   deleteCheckIn(id: string): Promise<void>;

@@ -7,7 +7,7 @@ import { DEMO_FRIENDS, DEMO_PUBS } from './demoData';
 import { groupFriends, searchFilter } from './search';
 import { ADMIN_PAGE, FEED_PAGE, NOTIFY_DEFAULTS } from './types';
 import type {
-  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, AdminUser, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, PubTopEntry, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, User,
+  Api, CountryTotal, PubSearch, PubTile, ReportItem, CheckIn, CheckInDetails, CheckInResult, CollectionEntry, FeedItem, FriendRequest, AdminCounts, AdminEditQuery, AdminUser, Pub, PubEdit, PublicProfile, AppNotification, FriendAtPub, PubTopEntry, PendingTag, NotifyPrefs, ReviewLinkEdit, ReviewNews, RankEntry, User,
 } from './types';
 import { t } from '../lib/i18n';
 
@@ -52,6 +52,7 @@ interface Db {
   bookmarks?: { userId: string; pubId: string; at: string }[];
   blocks?: { userId: string; blockedId: string }[];
   cheers?: { checkinId: string; userId: string }[];
+  tags?: { id: string; checkinId: string; userId: string; status: 'offen' | 'bestaetigt'; expiresAt: string }[];
   session: string | null;
 }
 
@@ -564,6 +565,53 @@ export class DemoApi implements Api {
     this.db.checkins.push(c);
     this.commit();
     return this.wait({ ok: true, checkin: this.toCheckIn(c), lockedUntil: new Date(now + LOCK_MINUTES * 60_000).toISOString() }, 350);
+  }
+
+  async tagFriends(checkinId: string, userIds: string[]) {
+    const me = this.me().id;
+    const c = this.db.checkins.find((x) => x.id === checkinId && x.userId === me);
+    if (!c || Date.now() - Date.parse(c.at) > 3 * 3600_000) return 0;
+    this.db.tags ??= [];
+    let n = 0;
+    for (const u of userIds.slice(0, 8)) {
+      if (u === me || !this.canSee(u) || this.db.tags.some((x) => x.checkinId === checkinId && x.userId === u)) continue;
+      const had = this.db.checkins.some((x) => x.userId === u && x.pubId === c.pubId && Date.now() - Date.parse(x.at) < SAME_PUB_HOURS * 3600_000);
+      this.db.tags.push({ id: uid(), checkinId, userId: u, status: had ? 'bestaetigt' : 'offen', expiresAt: new Date(Date.now() + 3 * 3600_000).toISOString() });
+      n++;
+    }
+    this.commit();
+    return this.wait(n);
+  }
+
+  async pendingTags(): Promise<PendingTag[]> {
+    const me = this.me().id;
+    const now = Date.now();
+    this.db.tags = (this.db.tags ?? []).filter((x) => x.status !== 'offen' || Date.parse(x.expiresAt) > now);
+    return this.wait((this.db.tags ?? []).filter((x) => x.userId === me && x.status === 'offen').flatMap((x) => {
+      const c = this.db.checkins.find((y) => y.id === x.checkinId);
+      const u = c && this.db.users.find((y) => y.id === c.userId);
+      return c && u ? [{ id: x.id, username: u.username, pubId: c.pubId, pubName: this.pub(c.pubId)?.name ?? '', expiresAt: x.expiresAt }] : [];
+    }));
+  }
+
+  async confirmTag(id: string) {
+    const me = this.me().id;
+    const tag = (this.db.tags ?? []).find((x) => x.id === id && x.userId === me && x.status === 'offen' && Date.parse(x.expiresAt) > Date.now());
+    if (!tag) return false;
+    const pubId = this.db.checkins.find((y) => y.id === tag.checkinId)!.pubId;
+    if (!this.db.checkins.some((x) => x.userId === me && x.pubId === pubId && Date.now() - Date.parse(x.at) < SAME_PUB_HOURS * 3600_000)) {
+      this.db.checkins.push({ id: uid(), userId: me, pubId, at: new Date().toISOString(), accuracy: 0 });
+    }
+    // alle offenen Verlinkungen derselben Kneipe sind damit erledigt
+    for (const x of this.db.tags!) if (x.userId === me && x.status === 'offen' && this.db.checkins.find((y) => y.id === x.checkinId)?.pubId === pubId) x.status = 'bestaetigt';
+    this.commit();
+    await this.wait(null);
+    return true;
+  }
+
+  async declineTag(id: string) {
+    this.db.tags = (this.db.tags ?? []).filter((x) => !(x.id === id && x.userId === this.me().id && x.status === 'offen'));
+    this.commit();
   }
 
   async undoCheckIn(id: string) {

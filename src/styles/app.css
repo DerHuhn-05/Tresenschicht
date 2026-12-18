@@ -1841,3 +1841,15 @@ html, body, #root { touch-action: manipulation; }
 .rank-no.first { background: #f5a31a; color: #000035; }
 .friend-name { color: var(--action); }
 .friend-tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(245, 163, 26, 0.25); color: var(--text); font-size: 12px; line-height: 18px; font-weight: 700; vertical-align: middle; }
+
+/* Jahresrückblick */
+.recap { display: grid; gap: var(--space-4); margin-top: 24px; }
+.recap-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: var(--space-5); border-radius: var(--radius-lg, 20px); border: 0; text-align: left; color: #fff; font: inherit; width: 100%; }
+.recap-card.tone-navy { background: linear-gradient(135deg, #1f3a5f, #2e5a8f); }
+.recap-card.tone-teal { background: linear-gradient(135deg, #0f6b6b, #1d9a8f); }
+.recap-card.tone-amber { background: linear-gradient(135deg, #b8740b, #e0a21f); }
+.recap-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: rgba(255,255,255,.18); margin-bottom: 8px; }
+.recap-kicker { opacity: .85; text-transform: uppercase; letter-spacing: .06em; }
+.recap-big { font-size: 1.9rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.recap-text { opacity: .92; }
+button.recap-card { cursor: pointer; }

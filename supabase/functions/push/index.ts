@@ -1,6 +1,7 @@
 // Push-Mitteilungen verschicken (Web Push, auch auf dem iPhone in der Home-Bildschirm-App).
 //
 // { action: 'key' }   → öffentlicher Schlüssel, mit dem sich ein Gerät anmeldet
+// { action: 'recap' }   → ab 1. Januar einmal: „Schau dir deinen Recap an“ an alle mit Check-ins im Vorjahr.
 // { action: 'weekend' } → alle zwei Wochen (gerade Kalenderwoche) Freitag- oder Samstagabend ein Spruch an alle.
 //                       Ein GitHub-Zeitplan ruft das freitags und samstags abends auf; die Funktion prüft selbst
 //                       Tag, Uhrzeit (Berlin) und Woche und verschickt jede Runde nur einmal (Tabelle broadcasts).
@@ -73,6 +74,15 @@ function berlinNow() {
   return { day, hour: +parts.hour % 24, week, year: date.getUTCFullYear() };
 }
 
+/** Jahresrückblick: erst ab dem 1. Januar des Folgejahres, einmal pro Jahr (die Datenbank merkt sich das) */
+async function recap() {
+  const cal = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric' }).format(new Date());
+  if (cal < 2027) return { sent: 0, reason: 'zu früh' };
+  const { data: count, error } = await db.rpc('recap_broadcast', { p_year: cal - 1 });
+  if (error) throw error;
+  return { year: cal - 1, created: count, ...(count ? await flush() : {}) };
+}
+
 async function weekend(force = false) {
   const now = berlinNow();
   // gerade Wochen; abwechselnd Freitag (Woche teilbar durch 4) und Samstag
@@ -94,6 +104,8 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
     pub_rejected: (d) => ['Vorschlag nicht übernommen', `Deinen Vorschlag „${d.pub_name}“ haben wir nicht übernommen.`],
     friend_checkin: (d) => [`@${d.username} ist eingecheckt`, `im ${d.pub_name}`],
     cheers: (d) => [`Prost von @${d.username} 🍻`, `auf deinen Check-in im ${d.pub_name}`],
+    tag: (d) => [`@${d.username} hat dich verlinkt`, `Bist du gerade im ${d.pub_name}? Bestätige es in der App.`],
+    recap: (d) => [`Dein Rückblick ${d.year} ist da 🍻`, 'Schau dir jetzt deinen Recap an.'],
     review: (d) => ['Neuer Vorschlag zum Prüfen', `${d.edit_kind === 'neu' ? 'Neue Kneipe' : d.edit_kind === 'geschlossen' ? 'Geschlossen gemeldet' : 'Änderung'}: ${d.pub_name} (von @${d.username})`],
     weekend: (d) => [d.de?.title ?? 'Tresenschicht', d.de?.body ?? ''],
   },
@@ -104,6 +116,8 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
     pub_rejected: (d) => ['Suggestion not accepted', `We didn't accept your suggestion “${d.pub_name}”.`],
     friend_checkin: (d) => [`@${d.username} checked in`, `at ${d.pub_name}`],
     cheers: (d) => [`Cheers from @${d.username} 🍻`, `to your check-in at ${d.pub_name}`],
+    tag: (d) => [`@${d.username} tagged you`, `Are you at ${d.pub_name}? Confirm it in the app.`],
+    recap: (d) => [`Your ${d.year} recap is here 🍻`, 'Take a look at your recap now.'],
     review: (d) => ['New suggestion to review', `${d.pub_name} (by @${d.username})`],
     weekend: (d) => [d.en?.title ?? d.de?.title ?? 'Tresenschicht', d.en?.body ?? d.de?.body ?? ''],
   },
@@ -113,7 +127,8 @@ const TEXT: Record<string, Record<string, (d: Note['data']) => [string, string]>
 function target(n: Note) {
   if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'friend_checkin' || n.kind === 'cheers') return `${APP_URL}?open=user:${n.data.user_id}`;
   if (n.kind === 'review') return `${APP_URL}?open=review`;
-  if (n.kind === 'weekend') return APP_URL;
+  if (n.kind === 'weekend' || n.kind === 'tag') return APP_URL;
+  if (n.kind === 'recap') return `${APP_URL}?open=recap`;
   if (n.data.pub_id) return `${APP_URL}?open=pub:${n.data.pub_id}`;
   return `${APP_URL}?open=notifications`;
 }
@@ -162,6 +177,7 @@ Deno.serve(async (req) => {
     if (body.action === 'key') return json({ publicKey: VAPID.publicKey });
     if (body.action === 'flush') return json(await flush());
     if (body.action === 'weekend') return json(await weekend());
+    if (body.action === 'recap') return json(await recap());
     return json({ error: 'Unbekannte Aktion' }, 400);
   } catch (err) {
     console.error(err);
